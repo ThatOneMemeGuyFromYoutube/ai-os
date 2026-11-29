@@ -159,6 +159,17 @@ def run(args):
                 lambda rows: "Select an application" in rows[5],
                 "return from Terminal to desktop", 3.0)
 
+            # The kernel reports validated optional framebuffer metadata or
+            # the safe VGA fallback without claiming pixel rendering.
+            send_key(monitor, "a")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "VGA text" in rows[16],
+                "framebuffer detection and safe VGA text fallback", 3.0)
+            send_key(monitor, "esc")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "Select an application" in rows[5],
+                "return from About to desktop", 3.0)
+
             # Exercise the actual Set-1 Ctrl+Esc path and menu renderer.
             send_key(monitor, "ctrl-esc")
             wait_for_screen(

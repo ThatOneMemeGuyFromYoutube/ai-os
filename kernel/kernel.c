@@ -13,6 +13,7 @@
 #include "ata_pio.h"
 #include "volume.h"
 #include "blockdev.h"
+#include "framebuffer.h"
 enum { SVC_CONSOLE = 1, SVC_FILES = 2, SVC_PROCESS = 3 };
 #define PS2_WAIT_ATTEMPTS 100000u
 static uint8_t inb(uint16_t port) { uint8_t value; __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port)); return value; }
@@ -129,13 +130,19 @@ static uint8_t mouse_poll(int8_t *dx,int8_t *dy,uint8_t *buttons) {
         return 1;
     }
 }
-void kmain(void){
+void kmain(uint32_t multiboot_magic, uint32_t multiboot_info_address){
+    asteros_framebuffer_info_t framebuffer_info;
+    asteros_framebuffer_status_t framebuffer_status;
     char key;
     int8_t dx,dy;
     uint8_t buttons;
     uint8_t mouse_available;
     uint8_t mouse_buttons = 0;
     asteros_mouse_click_filter_t click_filter = {0, 0, 0};
+    framebuffer_status = asteros_framebuffer_parse_multiboot(
+        multiboot_magic,
+        (const uint8_t *)(uintptr_t)multiboot_info_address,
+        &framebuffer_info);
     asteros_net_init();
     asteros_pci_init();
     asteros_ne2k_init_default();
@@ -163,6 +170,12 @@ void kmain(void){
             ata_read_sector, ata_write_sector);
     }
     gui_init();
+    if (framebuffer_status == ASTEROS_FRAMEBUFFER_OK)
+        gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_READY);
+    else if (framebuffer_status == ASTEROS_FRAMEBUFFER_NOT_AVAILABLE)
+        gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_NONE);
+    else
+        gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
     gui_set_ata_disk_present(ata_primary_master.present);
     gui_set_asteros_volume_present(primary_asteros_volume.present);
     gui_set_asteros_block_device_present(primary_asteros_blockdev.present);

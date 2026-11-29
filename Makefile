@@ -40,7 +40,10 @@ build:
 build/boot.o: boot/boot.S | build
 	$(AS) --32 $< -o $@
 
-build/kernel.o: kernel/kernel.c kernel/fs.h kernel/gui.h kernel/keyboard.h kernel/desktop_input.h kernel/ps2_wait.h kernel/net.h kernel/arp.h kernel/ipv4.h kernel/icmp.h kernel/pci.h kernel/ne2k.h kernel/ata_pio.h kernel/volume.h kernel/blockdev.h | build
+build/kernel.o: kernel/kernel.c kernel/fs.h kernel/gui.h kernel/keyboard.h kernel/desktop_input.h kernel/ps2_wait.h kernel/net.h kernel/arp.h kernel/ipv4.h kernel/icmp.h kernel/pci.h kernel/ne2k.h kernel/ata_pio.h kernel/volume.h kernel/blockdev.h kernel/framebuffer.h | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/framebuffer.o: kernel/framebuffer.c kernel/framebuffer.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/gui.o: kernel/gui.c kernel/gui.h kernel/fs.h kernel/ide_file.h kernel/terminal.h kernel/desktop_input.h kernel/app_catalog.h kernel/editor.h kernel/tinylang_check.h | build
@@ -99,6 +102,12 @@ build/volume.o: kernel/volume.c kernel/volume.h | build
 
 build/blockdev.o: kernel/blockdev.c kernel/blockdev.h kernel/volume.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
+
+build/test-framebuffer: kernel/framebuffer.c kernel/framebuffer.h tests/test_framebuffer.c | build
+	$(HOSTCC) $(HOSTCFLAGS) -Ikernel kernel/framebuffer.c tests/test_framebuffer.c -o $@
+
+check-framebuffer: build/test-framebuffer
+	./build/test-framebuffer
 
 build/test-volume: kernel/volume.c kernel/volume.h tests/test_volume.c | build
 	$(HOSTCC) $(HOSTCFLAGS) -Ikernel kernel/volume.c tests/test_volume.c -o $@
@@ -214,8 +223,8 @@ build/test-keyboard: kernel/keyboard.c kernel/keyboard.h tests/test_keyboard.c |
 check-keyboard: build/test-keyboard
 	./build/test-keyboard
 
-build/kernel.bin: build/boot.o build/kernel.o build/gui.o build/editor.o build/tinylang_check.o build/fs.o build/ide_file.o build/keyboard.o build/desktop_input.o build/app_catalog.o build/terminal.o build/ps2_wait.o build/net.o build/arp.o build/ipv4.o build/icmp.o build/pci.o build/ne2k.o build/ata_pio.o build/volume.o build/blockdev.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ build/boot.o build/kernel.o build/gui.o build/editor.o build/tinylang_check.o build/fs.o build/ide_file.o build/keyboard.o build/desktop_input.o build/app_catalog.o build/terminal.o build/ps2_wait.o build/net.o build/arp.o build/ipv4.o build/icmp.o build/pci.o build/ne2k.o build/ata_pio.o build/volume.o build/blockdev.o
+build/kernel.bin: build/boot.o build/kernel.o build/framebuffer.o build/gui.o build/editor.o build/tinylang_check.o build/fs.o build/ide_file.o build/keyboard.o build/desktop_input.o build/app_catalog.o build/terminal.o build/ps2_wait.o build/net.o build/arp.o build/ipv4.o build/icmp.o build/pci.o build/ne2k.o build/ata_pio.o build/volume.o build/blockdev.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ build/boot.o build/kernel.o build/framebuffer.o build/gui.o build/editor.o build/tinylang_check.o build/fs.o build/ide_file.o build/keyboard.o build/desktop_input.o build/app_catalog.o build/terminal.o build/ps2_wait.o build/net.o build/arp.o build/ipv4.o build/icmp.o build/pci.o build/ne2k.o build/ata_pio.o build/volume.o build/blockdev.o
 
 build/hello.com: toolchain/tinylang.py toolchain/examples/hello.tl | build
 	$(PYTHON) toolchain/tinylang.py toolchain/examples/hello.tl $@
@@ -376,7 +385,7 @@ check-volume-iso: iso scripts/create-volume-image.py
 	$(PYTHON) scripts/create-volume-image.py --output build/asteros-volume-test.img
 	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -drive file=build/asteros-volume-test.img,format=raw,if=ide,index=0 -cdrom build/ai-os.iso -boot order=d -display none -serial stdio -no-reboot -no-shutdown
 
-check: check-toolchain check-keyboard check-editor check-tinylang-check check-app-catalog check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-ata-pio check-volume check-blockdev check-examples check-listings check-compile check-inspect check-source
+check: check-toolchain check-framebuffer check-keyboard check-editor check-tinylang-check check-app-catalog check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-ata-pio check-volume check-blockdev check-examples check-listings check-compile check-inspect check-source
 	PYTHONPATH=toolchain $(PYTHON) toolchain/test_tinylang.py
 	$(MAKE) check-artifacts
 
@@ -394,4 +403,4 @@ run-iso: build/ai-os.iso
 clean:
 	rm -rf build
 
-.PHONY: all check check-artifacts asterbios run-asterbios-iso check-iso check-start-menu-iso check-ne2k-iso check-ne2k-peer-iso check-asterbios-iso check-ata-iso check-volume-iso check-ata-pio check-volume check-blockdev check-app-catalog check-keyboard check-editor check-tinylang-check check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-toolchain check-examples check-listings check-compile check-inspect examples listings compile inspect check-source clean iso package-release program run run-iso test
+.PHONY: all check check-artifacts check-framebuffer asterbios run-asterbios-iso check-iso check-start-menu-iso check-ne2k-iso check-ne2k-peer-iso check-asterbios-iso check-ata-iso check-volume-iso check-ata-pio check-volume check-blockdev check-app-catalog check-keyboard check-editor check-tinylang-check check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-toolchain check-examples check-listings check-compile check-inspect examples listings compile inspect check-source clean iso package-release program run run-iso test

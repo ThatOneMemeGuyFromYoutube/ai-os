@@ -177,6 +177,26 @@ static void test_about_discloses_ai_development_and_experimental_status(void) {
     assert(row_contains(15, "Review and test before relying"));
 }
 
+static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
+    gui_init();
+    gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_READY);
+    gui_handle_key('a');
+    assert(row_contains(16, "Framebuffer metadata validated"));
+    assert(row_contains(16, "VGA text UI is active"));
+
+    gui_handle_key(27);
+    gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_NONE);
+    gui_handle_key('a');
+    assert(row_contains(16, "No framebuffer supplied"));
+    assert(row_contains(16, "VGA text mode is active"));
+
+    gui_handle_key(27);
+    gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
+    gui_handle_key('a');
+    assert(row_contains(16, "Framebuffer metadata rejected"));
+    assert(row_contains(16, "VGA text mode is active"));
+}
+
 static void test_application_help_and_shared_program_catalog(void) {
     uint8_t index;
     const char *names[] = {"Terminal","Files","Programs","About","Settings","IDE"};
@@ -228,6 +248,7 @@ int main(void) {
     test_start_menu_keyboard_and_run_dialog();
     test_start_button_mouse_and_menu_item();
     test_about_discloses_ai_development_and_experimental_status();
+    test_framebuffer_status_and_vga_fallback_are_reported();
     test_application_help_and_shared_program_catalog();
     puts("gui: IDE, application help, and file workflow tests passed");
     return 0;
