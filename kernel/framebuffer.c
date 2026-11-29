@@ -37,14 +37,16 @@ static void clear_framebuffer(asteros_framebuffer_info_t *framebuffer) {
 
 static uint8_t make_channel_mask(uint8_t position, uint8_t size,
                                  uint32_t *mask) {
-    uint64_t bits;
-
     if (!mask || size == 0u || size > 32u || position >= 32u ||
         (uint16_t)position + (uint16_t)size > 32u)
         return 0u;
 
-    bits = ((1ull << size) - 1ull) << position;
-    *mask = (uint32_t)bits;
+    if (size == 32u) {
+        if (position != 0u) return 0u;
+        *mask = 0xFFFFFFFFu;
+    } else {
+        *mask = ((1u << size) - 1u) << position;
+    }
     return 1u;
 }
 
@@ -67,8 +69,7 @@ asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
     uint8_t green_size;
     uint8_t blue_position;
     uint8_t blue_size;
-    uint64_t byte_length;
-    uint64_t end_address;
+    uint32_t byte_length;
 
     if (!framebuffer) return ASTEROS_FRAMEBUFFER_INVALID_ARGUMENT;
     clear_framebuffer(framebuffer);
@@ -101,12 +102,13 @@ asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
         pitch < width * 4u)
         return ASTEROS_FRAMEBUFFER_INVALID_GEOMETRY;
 
-    byte_length = (uint64_t)pitch * (uint64_t)height;
-    if (byte_length == 0u ||
-        byte_length > ASTEROS_FRAMEBUFFER_MAX_BYTES)
+    if (pitch > ASTEROS_FRAMEBUFFER_MAX_BYTES / height)
         return ASTEROS_FRAMEBUFFER_INVALID_GEOMETRY;
-    end_address = (uint64_t)address + byte_length;
-    if (end_address > 0x100000000ull)
+    byte_length = pitch * height;
+    if (byte_length == 0u)
+        return ASTEROS_FRAMEBUFFER_INVALID_GEOMETRY;
+    /* Permit an extent ending exactly at 4 GiB, but never wrap past it. */
+    if (byte_length > 0xFFFFFFFFu - address + 1u)
         return ASTEROS_FRAMEBUFFER_ADDRESS_OUT_OF_RANGE;
 
     red_position = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET];
@@ -128,7 +130,7 @@ asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
     framebuffer->pitch = pitch;
     framebuffer->width = width;
     framebuffer->height = height;
-    framebuffer->byte_length = (uint32_t)byte_length;
+    framebuffer->byte_length = byte_length;
     framebuffer->bits_per_pixel = bits_per_pixel;
     framebuffer->bytes_per_pixel = 4u;
     framebuffer->red_position = red_position;
