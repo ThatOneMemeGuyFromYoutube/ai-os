@@ -3,11 +3,17 @@
 AsterOS deliberately keeps the classic CP/M family separation visible:
 
 - **Firmware/boot layer:** SeaBIOS remains the default PC firmware in QEMU and v86; an optional AsterBIOS SeaBIOS-derived ROM can be selected for emulator testing. Both firmware paths boot the same GRUB/Multiboot-compatible i386 kernel entry point.
-- **Kernel:** protected-mode memory, interrupts, drivers, and process primitives.
+- **Kernel:** the current i386 protected-mode kernel contains polled device drivers and fixed-size internal services. Paging, an interrupt-driven scheduler, process isolation, and a process table are not implemented.
 - **BDOS-like service layer (planned):** the future stable application ABI for console, filesystem, and process operations; the current RAM-file API remains kernel-internal.
-- **CCP:** command interpreter responsible for launching resident commands and transient programs.
-- **Transient programs:** small user applications loaded into a defined user-memory area, with no dependency on private kernel symbols.
+- **CCP (planned):** the current GUI Terminal is a small kernel-resident built-in command parser, not a separate CCP process; it cannot launch transient programs.
+- **Transient programs (planned):** TinyLang produces host-built flat `.COM` images, but the kernel has no user-memory loader or execution path.
 - **Toolchain:** host-built compiler first; later a native compiler can target the same transient-program ABI.
+
+## Multiboot framebuffer handoff
+
+The Multiboot v1 entry now forwards the bootloader magic (EAX) and information pointer (EBX) to `kmain`. `kernel/framebuffer.c` reads the optional framebuffer extension and currently accepts only 32-bpp direct-RGB surfaces. It validates the 64-bit physical address against the i386 address space, nonzero dimensions, maximum dimensions and extent, minimum pitch, and non-overlapping RGB channel masks. Unsupported formats and malformed descriptors are rejected without touching the framebuffer.
+
+The kernel deliberately does not set the Multiboot video-mode request bit yet: `kernel/gui.c` still writes the VGA text buffer, so switching GRUB into graphics mode before a pixel renderer exists would leave the current desktop invisible. The About screen reports validated metadata or the text-mode fallback. Enable the graphics request only when the pixel renderer can be selected before the first GUI draw. `make check-framebuffer` covers the descriptor parser without privileged hardware access.
 
 The project may grow a GUI, but the GUI is a client of the same service/process model rather than a replacement for it.
 

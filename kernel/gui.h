@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 void gui_init(void);
+void gui_set_framebuffer_status(uint8_t available);
 void gui_set_ata_disk_present(uint8_t present);
 void gui_set_asteros_volume_present(uint8_t present);
 void gui_set_asteros_block_device_present(uint8_t present);

@@ -55,8 +55,11 @@ jobs:
             Storage update:
             - The kernel creates a volume-relative block-device API only after a valid `ASTEROS1` descriptor. Bounds checks exclude the MBR and descriptor sector; ATA writes wait for cache flush. No filesystem is mounted and IDE files remain volatile RAM.
 
+            Boot handoff update:
+            - The Multiboot v1 entry forwards the boot magic and information pointer. The kernel validates optional 32-bpp direct-RGB framebuffer metadata but keeps VGA text output active until the pixel renderer is integrated.
+
             Validation:
-            - `make check` (including IPv4/ICMP, keyboard, desktop-input, and GUI host regressions)
+            - `make check` (including framebuffer descriptor, IPv4/ICMP, keyboard, desktop-input, and GUI host regressions)
             - `make iso`
             - `make check-iso QEMU=qemu-system-i386`
             - `make check-start-menu-iso QEMU=qemu-system-i386 QEMU_TIMEOUT=12` (Terminal `help files`/`help ide`, `apps` inventory, Ctrl+Esc, Run rejection/cancellation, Files launch, and Tab switching in the actual guest)
