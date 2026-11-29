@@ -67,7 +67,7 @@ static void test_boot_magic_and_optional_flag(void) {
     asteros_framebuffer_info_t framebuffer;
     memset(&framebuffer, 0xA5, sizeof framebuffer);
     assert(asteros_framebuffer_parse_multiboot(
-        0u, (const uint8_t *)1u, &framebuffer) ==
+        0u, (const uint8_t *)(uintptr_t)1u, &framebuffer) ==
         ASTEROS_FRAMEBUFFER_INVALID_BOOT_MAGIC);
     assert(framebuffer.address == 0u);
 
@@ -149,12 +149,25 @@ static void test_i386_address_bounds(void) {
     expect_status(ASTEROS_FRAMEBUFFER_ADDRESS_OUT_OF_RANGE);
 }
 
+static void test_extent_may_end_exactly_at_four_gib(void) {
+    asteros_framebuffer_info_t framebuffer;
+    make_valid_info();
+    write_le32(boot_info + 88u, 0xFFF00000u);
+    write_le32(boot_info + 104u, 256u);
+    assert(asteros_framebuffer_parse_multiboot(
+        ASTEROS_MULTIBOOT_BOOTLOADER_MAGIC, boot_info,
+        &framebuffer) == ASTEROS_FRAMEBUFFER_OK);
+    assert(framebuffer.address == 0xFFF00000u);
+    assert(framebuffer.byte_length == 0x00100000u);
+}
+
 int main(void) {
     test_valid_direct_rgb_descriptor();
     test_boot_magic_and_optional_flag();
     test_unsupported_types_and_pixel_formats();
     test_geometry_and_extent_bounds();
     test_i386_address_bounds();
+    test_extent_may_end_exactly_at_four_gib();
     assert(strcmp(asteros_framebuffer_status_message(ASTEROS_FRAMEBUFFER_OK),
                   "Framebuffer metadata validated") == 0);
     puts("framebuffer: Multiboot descriptor tests passed");
