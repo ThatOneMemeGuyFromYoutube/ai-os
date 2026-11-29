@@ -80,7 +80,7 @@ static uint8_t files_selected;
 static uint8_t ata_disk_present;
 static uint8_t asteros_volume_present;
 static uint8_t asteros_block_device_present;
-static uint8_t framebuffer_available;
+static asteros_gui_framebuffer_status_t framebuffer_status;
 static const char editor_default_source[] =
     "# TinyLang source editor\nmov eax, 42\nadd eax, 1\nexit";
 static const char *items[] = {"Terminal", "Files", "Programs", "About", "Settings", "IDE"};
@@ -542,8 +542,10 @@ static void draw_about(void){
     text(22,13,"AI-generated code may contain bugs and rough edges.",ATTR_NORMAL);
     text(22,14,"Expect technical debt and incomplete features.",ATTR_NORMAL);
     text(22,15,"Review and test before relying on this software.",ATTR_STATUS);
-    if(framebuffer_available)
+    if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_READY)
         text(22,16,"Framebuffer metadata validated; VGA text UI is active.",ATTR_NORMAL);
+    else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_REJECTED)
+        text(22,16,"Framebuffer metadata rejected; VGA text mode is active.",ATTR_NORMAL);
     else
         text(22,16,"No framebuffer supplied; VGA text mode is active.",ATTR_NORMAL);
     text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
@@ -709,8 +711,12 @@ static void draw_selected_app(void){
     }
 }
 void gui_draw(void){cursor_clear();fill(0,0,WIDTH,HEIGHT,' ',ATTR_NORMAL);fill(0,0,WIDTH,1,' ',ATTR_TITLE);text(2,0,"AsterOS",ATTR_TITLE);text(68,0,"Desktop",ATTR_TITLE);border(1,2,18,19);text(3,3,"Applications",ATTR_PANEL);for(uint8_t i=0;i<ASTEROS_APP_COUNT;i++)text(3,(uint8_t)(5+i*2),items[i],i==selected?ATTR_SELECT:ATTR_PANEL);draw_desktop_surface();border(20,2,59,19);text(22,3,"Welcome to AsterOS",ATTR_NORMAL);draw_selected_app();draw_taskbar();draw_start_menu();draw_run_dialog();draw_context_menu();cursor_draw();}
-void gui_init(void){ata_disk_present=0;asteros_volume_present=0;asteros_block_device_present=0;framebuffer_available=0;selected=0;keyboard_click_enabled=1;start_menu_open=0;start_menu_selection=0;run_dialog_open=0;run_length=0;run_buffer[0]='\0';run_status[0]='\0';context_menu_open=0;context_menu_selection=ASTEROS_CONTEXT_MENU_OPEN;context_menu_target=ASTEROS_HIT_NONE;active_app=-1;mouse_x=WIDTH*2;mouse_y=HEIGHT*2;cursor_active=0;cursor_visible=1;cursor_speed=1;cursor_shape=0;cursor_color=0;terminal_result=TERM_READY;terminal_output[0]='\0';terminal_history_clear(&terminal_history_state);terminal_history_output[0]='\0';terminal_reset_input();editor_prompt_mode=EDITOR_PROMPT_NONE;editor_prompt_length=0;editor_status[0]='\0';asteros_ide_file_init(&editor_file,"HELLO.TL");set_short_status(files_status,"RAM files are volatile");files_selected=0;(void)asteros_fs_write(editor_file.name,(const uint8_t *)editor_default_source,(uint16_t)(sizeof editor_default_source-1u));asteros_editor_init(&editor_state,editor_default_source);editor_scroll_line=0;gui_draw();}
-void gui_set_framebuffer_status(uint8_t available){framebuffer_available=(uint8_t)(available!=0);}
+void gui_init(void){ata_disk_present=0;asteros_volume_present=0;asteros_block_device_present=0;framebuffer_status=ASTEROS_GUI_FRAMEBUFFER_NONE;selected=0;keyboard_click_enabled=1;start_menu_open=0;start_menu_selection=0;run_dialog_open=0;run_length=0;run_buffer[0]='\0';run_status[0]='\0';context_menu_open=0;context_menu_selection=ASTEROS_CONTEXT_MENU_OPEN;context_menu_target=ASTEROS_HIT_NONE;active_app=-1;mouse_x=WIDTH*2;mouse_y=HEIGHT*2;cursor_active=0;cursor_visible=1;cursor_speed=1;cursor_shape=0;cursor_color=0;terminal_result=TERM_READY;terminal_output[0]='\0';terminal_history_clear(&terminal_history_state);terminal_history_output[0]='\0';terminal_reset_input();editor_prompt_mode=EDITOR_PROMPT_NONE;editor_prompt_length=0;editor_status[0]='\0';asteros_ide_file_init(&editor_file,"HELLO.TL");set_short_status(files_status,"RAM files are volatile");files_selected=0;(void)asteros_fs_write(editor_file.name,(const uint8_t *)editor_default_source,(uint16_t)(sizeof editor_default_source-1u));asteros_editor_init(&editor_state,editor_default_source);editor_scroll_line=0;gui_draw();}
+void gui_set_framebuffer_status(asteros_gui_framebuffer_status_t status){
+    if(status>ASTEROS_GUI_FRAMEBUFFER_REJECTED)
+        status=ASTEROS_GUI_FRAMEBUFFER_REJECTED;
+    framebuffer_status=status;
+}
 void gui_set_ata_disk_present(uint8_t present){ata_disk_present=(uint8_t)(present!=0);}
 void gui_set_asteros_volume_present(uint8_t present){asteros_volume_present=(uint8_t)(present!=0);if(!asteros_volume_present)asteros_block_device_present=0;}
 void gui_set_asteros_block_device_present(uint8_t present){asteros_block_device_present=(uint8_t)(present&&asteros_volume_present);}

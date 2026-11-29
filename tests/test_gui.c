@@ -179,15 +179,21 @@ static void test_about_discloses_ai_development_and_experimental_status(void) {
 
 static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
     gui_init();
-    gui_set_framebuffer_status(1u);
+    gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_READY);
     gui_handle_key('a');
     assert(row_contains(16, "Framebuffer metadata validated"));
     assert(row_contains(16, "VGA text UI is active"));
 
     gui_handle_key(27);
-    gui_set_framebuffer_status(0u);
+    gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_NONE);
     gui_handle_key('a');
     assert(row_contains(16, "No framebuffer supplied"));
+    assert(row_contains(16, "VGA text mode is active"));
+
+    gui_handle_key(27);
+    gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
+    gui_handle_key('a');
+    assert(row_contains(16, "Framebuffer metadata rejected"));
     assert(row_contains(16, "VGA text mode is active"));
 }
 
