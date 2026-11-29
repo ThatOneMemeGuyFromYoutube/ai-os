@@ -98,8 +98,8 @@ SeaBIOS as the reliable fallback.
 
 - [x] Establish a reproducible, pinned SeaBIOS-derived AsterBIOS build with an AsterOS version suffix, ROM output, corresponding source archive, and upstream license texts.
 - [x] Add a separate QEMU ISO boot target using AsterBIOS without changing the SeaBIOS default.
-- [ ] Run the optional firmware build and QEMU boot target in CI; record exact source revision and validation outcome.
-- [ ] Add an opt-in v86 firmware selector, defaulting to SeaBIOS; publish the custom ROM and corresponding source with the Pages demo.
+- [x] Run the optional firmware build and QEMU boot target in CI; record the pinned SeaBIOS source revision and validation outcome. CI builds the ROM and boots the AsterOS ISO with it; the deployed v86 browser path still needs a manual smoke test.
+- [x] Add an opt-in v86 firmware selector, defaulting to SeaBIOS; publish the custom ROM, corresponding source, build metadata, and license notices with the Pages demo. The manual deployed-browser smoke test remains outstanding.
 - [ ] Add BIOS service and boot-contract regression coverage (boot device discovery, INT 10h/13h paths, memory map/Multiboot handoff) under QEMU and v86 before considering broader compatibility.
 
 ## Development checklist

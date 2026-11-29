@@ -59,16 +59,20 @@ development path, not as a drop-in replacement for a full-featured PC BIOS. No f
 
 ## Roadmap
 
-1. Keep the exact upstream commit pinned and make the build/source/license
+1. [x] Keep the exact upstream commit pinned and make the build/source/license
    artifacts reproducible; retain the verified mirror fallback, dedicated CI
-   build, and QEMU boot test.
-2. Add the optional firmware selector to the v86 demo, with SeaBIOS selected
+   build, and QEMU boot test. CI validation passed on 2026-11-29 using the
+   pinned SeaBIOS commit `b52ca86e094d19b58e2304417787e96b940e39c6`.
+2. [x] Add the optional firmware selector to the v86 demo, with SeaBIOS selected
    by default and AsterBIOS only selectable when the Pages build contains its
-   verified ROM. Keep the v86 VGA BIOS unchanged.
-3. Establish firmware regression fixtures for boot-device discovery, INT 10h
+   verified ROM. The Pages artifact publishes the ROM, corresponding source,
+   build metadata, and license notices. A manual smoke test of the deployed
+   browser path remains outstanding; keep SeaBIOS as the default and the v86
+   VGA BIOS unchanged.
+3. [ ] Establish firmware regression fixtures for boot-device discovery, INT 10h
    console behavior, INT 13h disk reads, memory map/Multiboot handoff, and
    emulator-specific PCI/ACPI tables; test under QEMU and v86.
-4. Make narrowly scoped AsterOS-specific firmware improvements only where
+4. [ ] Make narrowly scoped AsterOS-specific firmware improvements only where
    tests demonstrate value; maintain an upstream patch series and LGPLv3
    corresponding-source distribution for every modified derivative.
 
