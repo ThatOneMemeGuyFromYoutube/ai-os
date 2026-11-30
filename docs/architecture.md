@@ -15,6 +15,17 @@ The Multiboot v1 entry now forwards the bootloader magic (EAX) and information p
 
 The kernel deliberately does not set the Multiboot video-mode request bit yet: `kernel/gui.c` still writes the VGA text buffer, so switching GRUB into graphics mode before a pixel renderer exists would leave the current desktop invisible. The About screen reports validated metadata or the text-mode fallback. Enable the graphics request only when the pixel renderer can be selected before the first GUI draw. `make check-framebuffer` covers the descriptor parser without privileged hardware access.
 
+## Freestanding pixel renderer
+
+`kernel/renderer.c` is a small, allocation-free drawing core over a caller-owned,
+already mapped 32-bpp direct-RGB surface. It honors the framebuffer pitch and
+validated channel layout, and provides clipped pixels, rectangles, lines,
+same-format bitmap blits, and compact 5x7 text. It does not map physical memory,
+allocate a back buffer, or select a boot video mode. The GUI still writes VGA
+text memory; the renderer is a separately host-tested foundation until the
+desktop can bind a validated surface before its first draw and retain a safe
+VGA fallback.
+
 The project may grow a GUI, but the GUI is a client of the same service/process model rather than a replacement for it.
 
 ## Current networking boundary
