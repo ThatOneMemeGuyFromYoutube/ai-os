@@ -23,6 +23,17 @@ The bounded QEMU boot targets call `scripts/qemu-smoke.sh` rather than embedding
 
 Keep the Multiboot v1 graphics-mode request disabled while the desktop still writes to VGA text memory. The kernel may validate optional framebuffer metadata, but do not ask GRUB to switch video modes until a pixel renderer can take over before the first GUI draw and the VGA fallback is exercised.
 
+## Pixel renderer ownership and bounds
+
+The freestanding renderer accepts a caller-owned, already mapped 32-bpp surface;
+it does not map physical addresses, allocate a back buffer, or switch video
+modes. Keep pitch and byte-length checks at the surface boundary, clip every
+drawing operation, and keep bitmap source memory separate from the destination.
+Line endpoints are signed 16-bit values so clipping arithmetic stays bounded
+without 64-bit division helpers on the i386 link. Do not route the desktop
+through this module or enable GRUB graphics mode until the kernel binds the
+validated surface before the first draw and exercises the VGA fallback.
+
 ## Optional firmware build toolchain
 
 AsterBIOS is a host-built real-mode firmware project, not part of the i386 kernel cross-build. Repository CI exports `CC=i686-linux-gnu-gcc` and `LD=i686-linux-gnu-ld` for AsterOS. The AsterBIOS build script must explicitly select host `gcc`/`ld` (overridable with `ASTERBIOS_CC`/`ASTERBIOS_LD`) so SeaBIOS's compiler/linker capability probe does not try to link host objects with the i386 kernel cross-linker. Keep these toolchains separate; do not relax upstream SeaBIOS's linker checks.
