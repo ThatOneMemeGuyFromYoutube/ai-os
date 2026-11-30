@@ -1,3 +1,27 @@
+## 2026-11-30 — Add the freestanding pixel-renderer core
+
+Advanced the reopened graphical-desktop milestone during the gap before the
+December 14–27 Windows-inspired phase-II window. Added an allocation-free,
+caller-buffer renderer for validated 32-bpp direct-RGB surfaces. It packs RGB
+components into the reported channel layout, honors padded row pitch, clips
+pixels/rectangles/lines/blits, and draws compact 5x7 bitmap text. Line clipping
+uses signed 16-bit endpoints to keep the supported 8192-pixel surface range
+and intermediate arithmetic bounded on i386 without 64-bit division helpers.
+
+The new host suite covers surface and channel rejection, padded pitch, RGB
+packing, negative and oversized rectangle clipping, off-screen and extreme
+line endpoints, padded source blits, short source buffers, and bitmap text.
+The renderer is linked into the kernel but is not yet bound to the physical
+framebuffer or used by `kernel/gui.c`; the GUI remains VGA text mode and the
+Multiboot graphics-mode request stays disabled. The next step is to bind the
+validated framebuffer before the first GUI draw and introduce a tested VGA
+fallback before switching the desktop renderer.
+
+Local validation passed with host GCC (`-Wall -Wextra -Werror`), AddressSanitizer
+and UndefinedBehaviorSanitizer, and a freestanding `-m32` object build; the
+i386 renderer object has no unresolved runtime helper symbols. Full repository
+CI, ISO, and QEMU validation remain pending on the pull request.
+
 ## 2026-11-29 — Add the Multiboot framebuffer boot-info contract
 
 Advanced the reopened graphical-desktop milestone during the gap before the December 14–27 phase-II window. The i386 Multiboot v1 entry now forwards EAX (boot magic) and EBX (information pointer) to `kmain` with the expected cdecl stack alignment. A new allocation-free parser accepts only 32-bpp direct-RGB framebuffer descriptors and checks the high address word, nonzero i386-addressable address, pitch, bounded dimensions/extent, 4-GiB end boundary, and non-overlapping RGB masks. It does not map or write the framebuffer. The About screen distinguishes validated, absent, and rejected metadata.
