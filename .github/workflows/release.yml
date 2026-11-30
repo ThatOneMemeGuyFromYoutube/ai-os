@@ -58,6 +58,10 @@ jobs:
             Boot handoff update:
             - The Multiboot v1 entry forwards the boot magic and information pointer. The kernel validates optional 32-bpp direct-RGB framebuffer metadata but keeps VGA text output active until the pixel renderer is integrated.
 
+            Pixel renderer foundation:
+            - The i386 kernel now includes a freestanding 32-bpp renderer with pitch-aware RGB packing, clipped pixels/rectangles/lines/blits, and bounded 5x7 bitmap text. Host tests cover malformed surfaces, padded rows, clipping, extreme line endpoints, and text.
+            - The VGA desktop is not yet routed through the renderer; the boot framebuffer is not mapped and GRUB graphics mode remains disabled until a safe renderer handoff is validated.
+
             Validation:
             - `make check` (including framebuffer descriptor, IPv4/ICMP, keyboard, desktop-input, and GUI host regressions)
             - `make iso`
