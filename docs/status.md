@@ -18,9 +18,21 @@ validated framebuffer before the first GUI draw and introduce a tested VGA
 fallback before switching the desktop renderer.
 
 Local validation passed with host GCC (`-Wall -Wextra -Werror`), AddressSanitizer
-and UndefinedBehaviorSanitizer, and a freestanding `-m32` object build; the
-i386 renderer object has no unresolved runtime helper symbols. Full repository
-CI, ISO, and QEMU validation remain pending on the pull request.
+and UndefinedBehaviorSanitizer, GCC's `-fanalyzer`, and a freestanding `-m32`
+object build; `nm -u` reports no unresolved runtime helper symbols. The merged
+main build then passed `make check`, the i386 kernel and ISO builds, default
+SeaBIOS QEMU boot, the guest Start/Run/taskbar interaction test, NE2K boot,
+deterministic ARP + IPv4 ICMP peer exchange, disposable ATA-disk boot, tagged
+AsterOS-volume boot, and AsterBIOS boot. The Pages browser-demo build/deploy
+also passed. Main validation used `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true`.
+
+The work was merged in commit `9d48bac5e525b4c7e42dd70a122fceaa45e547d5`
+through [PR #54](https://github.com/ThatOneMemeGuyFromYoutube/ai-os/pull/54).
+[Build and test](https://github.com/ThatOneMemeGuyFromYoutube/ai-os/actions/runs/46511983446),
+[release build](https://github.com/ThatOneMemeGuyFromYoutube/ai-os/actions/runs/46511983402),
+and [Pages deployment](https://github.com/ThatOneMemeGuyFromYoutube/ai-os/actions/runs/46511983436)
+all passed. Published [AsterOS v0.1.103](https://github.com/ThatOneMemeGuyFromYoutube/ai-os/releases/tag/v0.1.103)
+with the bootable ISO, build archive, and SHA-256 manifest.
 
 ## 2026-11-29 — Add the Multiboot framebuffer boot-info contract
 
