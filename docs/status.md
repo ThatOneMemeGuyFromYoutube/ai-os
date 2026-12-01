@@ -1,3 +1,11 @@
+## 2026-12-01 — Make the GRUB framebuffer handoff select graphics mode
+
+The first QEMU interaction run for the pixel-backed desktop reached the About screen but reported that the framebuffer was rejected, so the new compositor was not actually active. The Multiboot header itself was valid: its preferred graphics fields are correctly located at byte offsets 32–44, after the five address-field slots reserved by the v1 layout. The missing part was the GRUB handoff configuration. GRUB's PC-BIOS Multiboot loader consults the `gfxpayload` environment variable and defaults to text mode when it is unset; the header's preferred mode alone did not make this build select the graphics payload.
+
+Set `gfxpayload=640x480x32` in `iso/boot/grub/grub.cfg` before the `multiboot` command, while retaining the kernel's preferred mode request and the validated VGA fallback. Extended `scripts/check-multiboot-header.py` and `check-artifacts` to verify the configured payload, video-driver load, and command ordering as well as the header checksum/fields. The QEMU desktop interaction test already asserts that About reports the active pixel renderer, so it now guards the real handoff instead of merely checking that the kernel still boots.
+
+This preserves the i386 Multiboot v1 entry and flat protected-mode framebuffer access; it does not add paging, physical-memory mapping, or pixel-native windows. Full CI/QEMU validation is pending for this correction.
+
 ## 2026-11-30 — Add the freestanding pixel-renderer core
 
 Advanced the reopened graphical-desktop milestone during the gap before the
