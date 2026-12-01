@@ -17,6 +17,7 @@ asteros_gui_video_status_t asteros_gui_video_init(
     volatile uint8_t *pixels) {
     asteros_renderer_status_t renderer_status;
     uint8_t index;
+    uint16_t cell_index;
 
     if (!video) return ASTEROS_GUI_VIDEO_INVALID_ARGUMENT;
     video->active = 0u;
@@ -41,8 +42,8 @@ asteros_gui_video_status_t asteros_gui_video_init(
         if (index < 8u)
             video->background[index] = video->foreground[index];
     }
-    for (index = 0u; index < ASTEROS_GUI_VIDEO_CELL_COUNT; index++)
-        video->previous[index] = 0xFFFFu;
+    for (cell_index = 0u; cell_index < ASTEROS_GUI_VIDEO_CELL_COUNT; cell_index++)
+        video->previous[cell_index] = 0xFFFFu;
 
     /* Remove any GRUB graphics-terminal remnants outside the cell grid. */
     asteros_renderer_fill_rect(&video->renderer, 0, 0,
