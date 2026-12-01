@@ -49,7 +49,7 @@ jobs:
             AsterOS 32-bit x86 weekly release.
 
             Desktop update:
-            - The VGA text-mode desktop now has a Start menu opened by clicking Start or pressing Ctrl+Esc, with keyboard/mouse navigation and shortcuts for the built-in applications.
+            - The existing 80x25 desktop scene now rasterizes to the validated pixel framebuffer when available, while preserving keyboard/mouse navigation, the VGA mirror, and text-mode fallback.
             - The Run dialog resolves only known built-in application names/aliases and rejects unknown commands; arbitrary transient program execution is not claimed.
 
             Storage update:
