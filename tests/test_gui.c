@@ -194,7 +194,7 @@ static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
     gui_handle_key('a');
     assert(row_contains(16, "Framebuffer rejected"));
-    assert(row_contains(16, "VGA text mode is active"));
+    assert(row_contains(16, "VGA text fallback active"));
 }
 
 static void test_gui_binds_pixel_surface_before_first_draw(void) {
