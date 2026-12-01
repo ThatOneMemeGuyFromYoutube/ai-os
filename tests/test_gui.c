@@ -198,15 +198,16 @@ static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
 }
 
 static void test_gui_binds_pixel_surface_before_first_draw(void) {
+    static uint8_t small_pixels[320u * 4u * 200u];
     static uint8_t pixels[640u * 4u * 480u];
     asteros_framebuffer_info_t info;
     uint32_t offset;
 
     info.address = 0xE0000000u;
-    info.byte_length = (uint32_t)sizeof pixels;
-    info.pitch = 640u * 4u;
-    info.width = 640u;
-    info.height = 480u;
+    info.byte_length = (uint32_t)sizeof small_pixels;
+    info.pitch = 320u * 4u;
+    info.width = 320u;
+    info.height = 200u;
     info.bits_per_pixel = 32u;
     info.bytes_per_pixel = 4u;
     info.red_position = 16u;
@@ -216,6 +217,17 @@ static void test_gui_binds_pixel_surface_before_first_draw(void) {
     info.blue_position = 0u;
     info.blue_mask_size = 8u;
 
+    /* A valid but too-small surface must leave the VGA fallback selected. */
+    assert(!gui_set_framebuffer_surface(&info, small_pixels));
+    gui_init();
+    gui_handle_key('a');
+    assert(row_contains(16, "Framebuffer valid"));
+    assert(row_contains(16, "VGA fallback active"));
+
+    info.byte_length = (uint32_t)sizeof pixels;
+    info.pitch = 640u * 4u;
+    info.width = 640u;
+    info.height = 480u;
     assert(gui_set_framebuffer_surface(&info, pixels));
     gui_init();
     assert(row_contains(0, "AsterOS"));
