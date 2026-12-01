@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Exercise the VGA Start menu and Run dialog through a real QEMU PS/2 keyboard."""
+"""Exercise the pixel-backed desktop through QEMU PS/2 input and its cell shadow."""
 import argparse
 import os
 import socket
 import subprocess
+import struct
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-VGA_ADDRESS = "0xb8000"
-VGA_BYTES = 80 * 25 * 2
+TEXT_BUFFER_SYMBOL = "asteros_gui_text_buffer"
+TEXT_BUFFER_BYTES = 80 * 25 * 2
+TEXT_BUFFER_ADDRESS = None
 
 
 class QemuMonitor:
@@ -52,16 +54,60 @@ def connect_monitor(path, process, timeout):
     raise TimeoutError("QEMU monitor socket was not ready")
 
 
-def read_vga(monitor, destination):
+def find_elf_symbol(kernel, symbol):
+    image = kernel.read_bytes()
+    if len(image) < 52 or image[:4] != b"\\x7fELF" or image[4] != 1 or image[5] != 1:
+        raise RuntimeError("QEMU smoke requires a little-endian ELF32 kernel")
+    header = struct.unpack_from("<HHIIIIIHHHHHH", image, 16)
+    section_offset = header[5]
+    section_entry_size = header[10]
+    section_count = header[11]
+    if section_entry_size < 40 or section_offset + section_entry_size * section_count > len(image):
+        raise RuntimeError("kernel ELF section table is invalid")
+
+    sections = []
+    for index in range(section_count):
+        offset = section_offset + index * section_entry_size
+        sections.append(struct.unpack_from("<IIIIIIIIII", image, offset))
+
+    for section in sections:
+        if section[1] != 2:  # SHT_SYMTAB
+            continue
+        string_index = section[6]
+        entry_size = section[9]
+        if string_index >= len(sections) or entry_size < 16:
+            continue
+        strings_section = sections[string_index]
+        strings = image[strings_section[4]:strings_section[4] + strings_section[5]]
+        start = section[4]
+        end = start + section[5]
+        for offset in range(start, end - 15, entry_size):
+            name_offset, value, size = struct.unpack_from("<III", image, offset)
+            if name_offset >= len(strings):
+                continue
+            name_end = strings.find(b"\\0", name_offset)
+            if name_end < 0:
+                continue
+            name = strings[name_offset:name_end].decode("utf-8", "replace")
+            if name == symbol:
+                if size < TEXT_BUFFER_BYTES or value + TEXT_BUFFER_BYTES > 0x100000000:
+                    raise RuntimeError(f"ELF symbol {symbol} has an invalid extent")
+                return value
+    raise RuntimeError(f"ELF symbol {symbol} was not found in {kernel}")
+
+
+def read_text_buffer(monitor, destination):
+    if TEXT_BUFFER_ADDRESS is None:
+        raise RuntimeError("kernel text-buffer address was not resolved")
     destination.unlink(missing_ok=True)
     response = monitor.command(
-        f'pmemsave {VGA_ADDRESS} {VGA_BYTES} "{destination.as_posix()}"'
+        f'pmemsave {TEXT_BUFFER_ADDRESS:#x} {TEXT_BUFFER_BYTES} "{destination.as_posix()}"'
     )
     if "Error" in response or not destination.is_file():
-        raise RuntimeError(f"QEMU could not save VGA memory: {response.strip()}")
+        raise RuntimeError(f"QEMU could not save the kernel cell buffer: {response.strip()}")
     raw = destination.read_bytes()
-    if len(raw) != VGA_BYTES:
-        raise RuntimeError(f"unexpected VGA dump size: {len(raw)}")
+    if len(raw) != TEXT_BUFFER_BYTES:
+        raise RuntimeError(f"unexpected cell-buffer dump size: {len(raw)}")
     characters = raw[0::2]
     return [
         characters[row * 80:(row + 1) * 80].decode("latin-1")
@@ -76,7 +122,7 @@ def wait_for_screen(monitor, destination, process, predicate, description,
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"QEMU exited while waiting for {description}")
-        last_rows = read_vga(monitor, destination)
+        last_rows = read_text_buffer(monitor, destination)
         if predicate(last_rows):
             return last_rows
         time.sleep(0.1)
@@ -99,7 +145,12 @@ def send_text(monitor, text):
 
 
 def run(args):
+    global TEXT_BUFFER_ADDRESS
     iso = Path(args.iso).resolve()
+    kernel = Path(args.kernel).resolve()
+    if not kernel.is_file():
+        raise FileNotFoundError(f"kernel ELF not found: {kernel}")
+    TEXT_BUFFER_ADDRESS = find_elf_symbol(kernel, TEXT_BUFFER_SYMBOL)
     if not iso.is_file():
         raise FileNotFoundError(f"ISO not found: {iso}")
     build_dir = Path(args.build_dir).resolve()
@@ -107,7 +158,7 @@ def run(args):
 
     with tempfile.TemporaryDirectory(prefix="qemu-start-menu-", dir=build_dir) as temp:
         monitor_path = os.path.join(temp, "monitor.sock")
-        screen_path = Path(temp) / "vga.bin"
+        screen_path = Path(temp) / "text-buffer.bin"
         command = [
             args.qemu,
             "-cdrom", str(iso),
@@ -160,12 +211,12 @@ def run(args):
                 "return from Terminal to desktop", 3.0)
 
             # The kernel must select the pixel cell compositor before its
-            # first draw while retaining the VGA mirror used by this test.
+            # first draw while retaining the kernel cell shadow buffer read by this test.
             send_key(monitor, "a")
             wait_for_screen(monitor, screen_path, process,
                 lambda rows: "Pixel framebuffer renderer active" in rows[16] and
-                             "VGA mirror retained" in rows[16],
-                "active framebuffer GUI backend and VGA text mirror", 3.0)
+                             "VGA fallback retained" in rows[16],
+                "active framebuffer GUI backend and retained text fallback", 3.0)
             send_key(monitor, "esc")
             wait_for_screen(monitor, screen_path, process,
                 lambda rows: "Select an application" in rows[5],
@@ -242,6 +293,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", default="qemu-system-i386")
     parser.add_argument("--iso", required=True)
+    parser.add_argument("--kernel", required=True)
     parser.add_argument("--build-dir", default="build")
     parser.add_argument("--timeout", type=float, default=12.0)
     args = parser.parse_args()
