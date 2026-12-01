@@ -21,18 +21,19 @@ The bounded QEMU boot targets call `scripts/qemu-smoke.sh` rather than embedding
 
 ## Framebuffer boot-mode handoff
 
-Keep the Multiboot v1 graphics-mode request disabled while the desktop still writes to VGA text memory. The kernel may validate optional framebuffer metadata, but do not ask GRUB to switch video modes until a pixel renderer can take over before the first GUI draw and the VGA fallback is exercised.
+The Multiboot v1 request now asks GRUB for 640×480×32 because `kernel/kernel.c` binds the validated surface before `gui_init()` draws. The current kernel has paging disabled, so its flat protected-mode data segment directly addresses the parser-validated physical framebuffer. If paging is introduced, add an explicit framebuffer mapping before this pointer is used. Keep the VGA text shadow and physical `0xB8000` mirror: the text path is still the fallback, and the QEMU monitor-driven desktop tests intentionally inspect that mirror.
 
 ## Pixel renderer ownership and bounds
 
 The freestanding renderer accepts a caller-owned, already mapped 32-bpp surface;
-it does not map physical addresses, allocate a back buffer, or switch video
-modes. Keep pitch and byte-length checks at the surface boundary, clip every
-drawing operation, and keep bitmap source memory separate from the destination.
-Line endpoints are signed 16-bit values so clipping arithmetic stays bounded
-without 64-bit division helpers on the i386 link. Do not route the desktop
-through this module or enable GRUB graphics mode until the kernel binds the
-validated surface before the first draw and exercises the VGA fallback.
+it does not map physical addresses or allocate a full-screen back buffer. The
+`gui_video` adapter owns only a 2,000-cell previous-frame snapshot and rasterizes
+changed 80×25 cells into centered 8×16 pixel cells on surfaces at least 640×400.
+Keep pitch and byte-length checks at the surface boundary, clip every drawing
+operation, and keep bitmap source memory separate from the destination. Line
+endpoints are signed 16-bit values so clipping arithmetic stays bounded without
+64-bit division helpers on the i386 link. Pixel-native windows, icons, and
+framebuffer-coordinate mouse hit testing remain separate follow-up work.
 
 ## Optional firmware build toolchain
 
