@@ -57,7 +57,7 @@ static void test_init_rejects_small_surfaces(void) {
 static void test_cell_grid_is_centered_and_pitch_aware(void) {
     asteros_gui_video_t video;
     asteros_framebuffer_info_t info = make_info(TEST_WIDTH, TEST_HEIGHT);
-    uint16_t index;
+    uint32_t index;
     for (index = 0u; index < TEST_BYTES; index++) pixels[index] = 0xA5u;
     fill_cells((uint16_t)(' ' | 0x0700u));
     cells[0] = (uint16_t)('A' | 0x1F00u);
