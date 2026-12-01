@@ -24,9 +24,10 @@ compact 5×7 text. `kernel/gui_video.c` adapts the existing 80×25 character-cel
 scene to that core using centered 8×16 pixel cells, VGA-compatible foreground /
 background colors, and a previous-cell snapshot so unchanged cells are not
 repainted. The current font maps lowercase to uppercase. The GUI still composes
-text cells rather than pixel-native windows and icons; the same cell buffer is
-mirrored to VGA memory for monitor-driven tests and fallback. Neither module
-allocates a full-screen back buffer or maps physical memory itself.
+text cells rather than pixel-native windows and icons. The kernel keeps a named
+cell-shadow buffer for QEMU monitor tests and copies it to `0xB8000` only when
+the pixel backend is inactive. Neither module allocates a full-screen back
+buffer or maps physical memory itself.
 
 The project may grow a GUI, but the GUI is a client of the same service/process model rather than a replacement for it.
 
