@@ -161,6 +161,7 @@ def run(args):
         screen_path = Path(temp) / "text-buffer.bin"
         command = [
             args.qemu,
+            # Standard VGA exposes the 32-bpp VBE mode requested by AsterOS.
             "-vga", "std",
             "-cdrom", str(iso),
             "-boot", "d",

@@ -34,7 +34,10 @@ def check_grub_payload(path: Path) -> None:
         fail("GRUB config does not boot the loaded kernel")
     if not multiboot_index < payload_index < boot_index:
         fail("GRUB graphics payload must override the Multiboot fallback after load and before boot")
-    if "insmod all_video" not in lines[:multiboot_index] or        "insmod vbe" not in lines[:multiboot_index]:
+    if (
+        "insmod all_video" not in lines[:multiboot_index]
+        or "insmod vbe" not in lines[:multiboot_index]
+    ):
         fail("GRUB must load all video drivers and VBE before the Multiboot command")
 
 

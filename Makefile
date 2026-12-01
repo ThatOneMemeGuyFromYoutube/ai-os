@@ -151,8 +151,8 @@ build/test-tinylang-check: kernel/tinylang_check.c kernel/tinylang_check.h tests
 check-tinylang-check: build/test-tinylang-check
 	./build/test-tinylang-check
 
-build/test-gui: kernel/gui.c kernel/gui.h kernel/gui_video.c kernel/gui_video.h kernel/renderer.c kernel/renderer.h kernel/framebuffer.h kernel/editor.c kernel/editor.h kernel/tinylang_check.c kernel/tinylang_check.h kernel/fs.c kernel/fs.h kernel/ide_file.c kernel/ide_file.h kernel/keyboard.c kernel/keyboard.h kernel/desktop_input.c kernel/desktop_input.h kernel/app_catalog.c kernel/app_catalog.h kernel/terminal.c kernel/terminal.h tests/test_gui.c | build
-	$(HOSTCC) $(HOSTCFLAGS) -DASTEROS_GUI_TEST -Ikernel kernel/gui.c kernel/gui_video.c kernel/renderer.c kernel/editor.c kernel/tinylang_check.c kernel/fs.c kernel/ide_file.c kernel/keyboard.c kernel/desktop_input.c kernel/app_catalog.c kernel/terminal.c tests/test_gui.c -o $@
+build/test-gui: kernel/gui.c kernel/gui.h kernel/gui_video.c kernel/gui_video.h kernel/renderer.c kernel/renderer.h kernel/framebuffer.c kernel/framebuffer.h kernel/editor.c kernel/editor.h kernel/tinylang_check.c kernel/tinylang_check.h kernel/fs.c kernel/fs.h kernel/ide_file.c kernel/ide_file.h kernel/keyboard.c kernel/keyboard.h kernel/desktop_input.c kernel/desktop_input.h kernel/app_catalog.c kernel/app_catalog.h kernel/terminal.c kernel/terminal.h tests/test_gui.c | build
+	$(HOSTCC) $(HOSTCFLAGS) -DASTEROS_GUI_TEST -Ikernel kernel/gui.c kernel/framebuffer.c kernel/gui_video.c kernel/renderer.c kernel/editor.c kernel/tinylang_check.c kernel/fs.c kernel/ide_file.c kernel/keyboard.c kernel/desktop_input.c kernel/app_catalog.c kernel/terminal.c tests/test_gui.c -o $@
 
 check-gui: build/test-gui
 	./build/test-gui
