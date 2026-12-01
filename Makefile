@@ -358,6 +358,7 @@ check-artifacts: all program
 	@$(SIZE) build/kernel.bin
 	@command -v $(GRUB_FILE) >/dev/null || (echo "error: missing grub-file" >&2; exit 1)
 	@$(GRUB_FILE) --is-x86-multiboot build/kernel.bin || (echo "error: kernel.bin is not recognized as a Multiboot v1 kernel" >&2; exit 1)
+	@$(PYTHON) scripts/check-multiboot-header.py build/kernel.bin
 
 check-iso: iso
 	@command -v $(QEMU) >/dev/null || (echo "error: missing QEMU binary $(QEMU)" >&2; exit 1)
