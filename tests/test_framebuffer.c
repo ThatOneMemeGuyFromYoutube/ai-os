@@ -93,19 +93,19 @@ static void test_unsupported_types_and_pixel_formats(void) {
 
     make_valid_info();
     boot_info[108] = 24u;
-    expect_status(ASTEROS_FRAMEBUFFER_UNSUPPORTED_FORMAT);
+    expect_status(ASTEROS_FRAMEBUFFER_UNSUPPORTED_BPP);
 
     make_valid_info();
     boot_info[111] = 0u;
-    expect_status(ASTEROS_FRAMEBUFFER_UNSUPPORTED_FORMAT);
+    expect_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
 
     make_valid_info();
     boot_info[112] = 16u;
-    expect_status(ASTEROS_FRAMEBUFFER_UNSUPPORTED_FORMAT);
+    expect_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
 
     make_valid_info();
     boot_info[110] = 28u;
-    expect_status(ASTEROS_FRAMEBUFFER_UNSUPPORTED_FORMAT);
+    expect_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
 }
 
 static void test_geometry_and_extent_bounds(void) {

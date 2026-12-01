@@ -86,7 +86,7 @@ asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
         return ASTEROS_FRAMEBUFFER_UNSUPPORTED_TYPE;
     bits_per_pixel = boot_info[MULTIBOOT_FRAMEBUFFER_BPP_OFFSET];
     if (bits_per_pixel != 32u)
-        return ASTEROS_FRAMEBUFFER_UNSUPPORTED_FORMAT;
+        return ASTEROS_FRAMEBUFFER_UNSUPPORTED_BPP;
 
     address = read_le32(boot_info + MULTIBOOT_FRAMEBUFFER_ADDRESS_OFFSET);
     if (read_le32(boot_info + MULTIBOOT_FRAMEBUFFER_ADDRESS_OFFSET + 4u) != 0u ||
@@ -124,7 +124,7 @@ asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
         (red_mask & green_mask) != 0u ||
         (red_mask & blue_mask) != 0u ||
         (green_mask & blue_mask) != 0u)
-        return ASTEROS_FRAMEBUFFER_UNSUPPORTED_FORMAT;
+        return ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS;
 
     framebuffer->address = address;
     framebuffer->pitch = pitch;
@@ -150,7 +150,8 @@ const char *asteros_framebuffer_status_message(
         case ASTEROS_FRAMEBUFFER_INVALID_BOOT_MAGIC: return "Invalid Multiboot boot magic";
         case ASTEROS_FRAMEBUFFER_NOT_AVAILABLE: return "No Multiboot framebuffer was supplied";
         case ASTEROS_FRAMEBUFFER_UNSUPPORTED_TYPE: return "Unsupported Multiboot framebuffer type";
-        case ASTEROS_FRAMEBUFFER_UNSUPPORTED_FORMAT: return "Unsupported framebuffer pixel format";
+        case ASTEROS_FRAMEBUFFER_UNSUPPORTED_BPP: return "Unsupported framebuffer depth (requires 32 bpp)";
+        case ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS: return "Invalid RGB framebuffer channel masks";
         case ASTEROS_FRAMEBUFFER_INVALID_GEOMETRY: return "Invalid framebuffer geometry or extent";
         case ASTEROS_FRAMEBUFFER_ADDRESS_OUT_OF_RANGE: return "Framebuffer is outside the i386 address space";
         default: return "Unknown framebuffer error";
