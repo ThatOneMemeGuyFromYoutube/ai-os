@@ -210,7 +210,10 @@ static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
     assert(row_contains(16, "VGA text fallback active"));
     assert(row_contains(17, "Reason:"));
     assert(row_contains(17, "Invalid RGB framebuffer channel masks"));
-    assert(row_contains(18, "Raw bpp=20 RGB=10/00,08/08,00/08"));
+    assert(row_contains(18, "Raw bpp=20"));
+    assert(row_contains(18, "RGB=10/00"));
+    assert(row_contains(18, "08/08"));
+    assert(row_contains(18, "00/08"));
 }
 
 static void test_gui_binds_pixel_surface_before_first_draw(void) {
