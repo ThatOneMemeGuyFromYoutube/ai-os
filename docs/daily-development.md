@@ -21,7 +21,7 @@ The bounded QEMU boot targets call `scripts/qemu-smoke.sh` rather than embedding
 
 ## Framebuffer boot-mode handoff
 
-The Multiboot v1 request now asks GRUB for 640×480×32 because `kernel/kernel.c` binds the validated surface before `gui_init()` draws. The current kernel has paging disabled, so its flat protected-mode data segment directly addresses the parser-validated physical framebuffer. If paging is introduced, add an explicit framebuffer mapping before this pointer is used. Keep the VGA text shadow and physical `0xB8000` mirror: the text path is still the fallback, and the QEMU monitor-driven desktop tests intentionally inspect that mirror.
+The Multiboot v1 header now requests a preferred 640×480×32 mode; a compliant loader may choose another mode, so the parser validates the actual descriptor and `gui_video` rejects surfaces smaller than 640×400. `kernel/kernel.c` binds the validated surface before `gui_init()` draws. The current kernel has paging disabled, so its flat protected-mode data segment directly addresses the parser-validated physical framebuffer. If paging is introduced, add an explicit framebuffer mapping before this pointer is used. Keep the VGA text shadow and physical `0xB8000` mirror: the text path is still the fallback, and the QEMU monitor-driven desktop tests intentionally inspect that mirror.
 
 ## Pixel renderer ownership and bounds
 
