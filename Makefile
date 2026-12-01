@@ -365,9 +365,9 @@ check-iso: iso
 	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -cdrom build/ai-os.iso -display none -serial stdio -no-reboot -no-shutdown
 
 # Exercise Ctrl+Esc, Start-menu navigation, Run cancellation/launch, and Tab
-# switching against the actual VGA text buffer of a running QEMU guest.
+# switching against the kernel cell shadow of a running QEMU guest.
 check-start-menu-iso: iso scripts/qemu-start-menu-smoke.py
-	$(PYTHON) scripts/qemu-start-menu-smoke.py --qemu "$(QEMU)" --iso build/ai-os.iso --timeout "$(QEMU_TIMEOUT)"
+	$(PYTHON) scripts/qemu-start-menu-smoke.py --qemu "$(QEMU)" --iso build/ai-os.iso --kernel build/kernel.bin --timeout "$(QEMU_TIMEOUT)"
 
 # Boot with the same PCI RTL8029-compatible NE2000 device used by the v86 selector.
 check-ne2k-iso: iso
