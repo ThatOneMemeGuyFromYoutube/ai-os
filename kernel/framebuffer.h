@@ -39,7 +39,9 @@ typedef struct {
 
 /* Parse the optional Multiboot v1 framebuffer extension. The kernel currently
    supports only 32-bpp direct-RGB surfaces addressable by i386. This routine
-   validates metadata; it does not map, clear, or write the framebuffer. */
+   validates metadata; it does not map, clear, or write the framebuffer. On a
+   direct-RGB format error, raw bpp/channel fields remain available for
+   diagnostics while the address/geometry/extent fields remain zero. */
 asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
     uint32_t boot_magic, const uint8_t *boot_info,
     asteros_framebuffer_info_t *framebuffer);

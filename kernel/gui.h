@@ -14,6 +14,7 @@ typedef enum {
 void gui_init(void);
 void gui_set_framebuffer_status(asteros_gui_framebuffer_status_t status);
 void gui_set_framebuffer_parse_status(asteros_framebuffer_status_t status);
+void gui_set_framebuffer_parse_info(const asteros_framebuffer_info_t *info);
 /* Bind the validated, already mapped Multiboot surface before gui_init(). */
 uint8_t gui_set_framebuffer_surface(const asteros_framebuffer_info_t *info,
                                     volatile uint8_t *pixels);

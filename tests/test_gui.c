@@ -191,13 +191,26 @@ static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
     assert(row_contains(16, "VGA text fallback active"));
 
     gui_handle_key(27);
-    gui_set_framebuffer_parse_status(ASTEROS_FRAMEBUFFER_UNSUPPORTED_TYPE);
+    {
+        asteros_framebuffer_info_t raw_format;
+        memset(&raw_format, 0, sizeof raw_format);
+        raw_format.bits_per_pixel = 32u;
+        raw_format.red_position = 16u;
+        raw_format.red_mask_size = 0u;
+        raw_format.green_position = 8u;
+        raw_format.green_mask_size = 8u;
+        raw_format.blue_position = 0u;
+        raw_format.blue_mask_size = 8u;
+        gui_set_framebuffer_parse_info(&raw_format);
+    }
+    gui_set_framebuffer_parse_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
     gui_handle_key('a');
     assert(row_contains(16, "Framebuffer rejected"));
     assert(row_contains(16, "VGA text fallback active"));
     assert(row_contains(17, "Reason:"));
-    assert(row_contains(17, "Unsupported Multiboot framebuffer type"));
+    assert(row_contains(17, "Invalid RGB framebuffer channel masks"));
+    assert(row_contains(18, "Raw bpp=20 RGB=10/00,08/08,00/08"));
 }
 
 static void test_gui_binds_pixel_surface_before_first_draw(void) {

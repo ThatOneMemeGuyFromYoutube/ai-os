@@ -85,6 +85,20 @@ asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
     if (framebuffer_type != MULTIBOOT_FRAMEBUFFER_DIRECT_RGB)
         return ASTEROS_FRAMEBUFFER_UNSUPPORTED_TYPE;
     bits_per_pixel = boot_info[MULTIBOOT_FRAMEBUFFER_BPP_OFFSET];
+    red_position = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET];
+    red_size = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 1u];
+    green_position = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 2u];
+    green_size = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 3u];
+    blue_position = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 4u];
+    blue_size = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 5u];
+    /* Keep raw format bytes on failure for the About-screen diagnostic. */
+    framebuffer->bits_per_pixel = bits_per_pixel;
+    framebuffer->red_position = red_position;
+    framebuffer->red_mask_size = red_size;
+    framebuffer->green_position = green_position;
+    framebuffer->green_mask_size = green_size;
+    framebuffer->blue_position = blue_position;
+    framebuffer->blue_mask_size = blue_size;
     if (bits_per_pixel != 32u)
         return ASTEROS_FRAMEBUFFER_UNSUPPORTED_BPP;
 
@@ -111,13 +125,6 @@ asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
     if (byte_length > 0xFFFFFFFFu - address + 1u)
         return ASTEROS_FRAMEBUFFER_ADDRESS_OUT_OF_RANGE;
 
-    red_position = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET];
-    red_size = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 1u];
-    green_position = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 2u];
-    green_size = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 3u];
-    blue_position = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 4u];
-    blue_size = boot_info[MULTIBOOT_FRAMEBUFFER_COLOR_INFO_OFFSET + 5u];
-
     if (!make_channel_mask(red_position, red_size, &red_mask) ||
         !make_channel_mask(green_position, green_size, &green_mask) ||
         !make_channel_mask(blue_position, blue_size, &blue_mask) ||
@@ -131,14 +138,7 @@ asteros_framebuffer_status_t asteros_framebuffer_parse_multiboot(
     framebuffer->width = width;
     framebuffer->height = height;
     framebuffer->byte_length = byte_length;
-    framebuffer->bits_per_pixel = bits_per_pixel;
     framebuffer->bytes_per_pixel = 4u;
-    framebuffer->red_position = red_position;
-    framebuffer->red_mask_size = red_size;
-    framebuffer->green_position = green_position;
-    framebuffer->green_mask_size = green_size;
-    framebuffer->blue_position = blue_position;
-    framebuffer->blue_mask_size = blue_size;
     return ASTEROS_FRAMEBUFFER_OK;
 }
 

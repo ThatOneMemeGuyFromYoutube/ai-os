@@ -85,6 +85,7 @@ static uint8_t asteros_block_device_present;
 static asteros_gui_framebuffer_status_t framebuffer_status;
 static asteros_framebuffer_status_t framebuffer_parse_status =
     ASTEROS_FRAMEBUFFER_NOT_AVAILABLE;
+static asteros_framebuffer_info_t framebuffer_parse_info;
 static asteros_gui_video_t gui_video;
 static uint8_t gui_video_active;
 static const char editor_default_source[] =
@@ -139,6 +140,11 @@ static void cursor_setting_change(uint8_t setting){
 static void fill(uint8_t x,uint8_t y,uint8_t w,uint8_t h,char c,uint8_t a){for(uint8_t r=0;r<h;r++)for(uint8_t col=0;col<w;col++)cell((uint8_t)(x+col),(uint8_t)(y+r),c,a);}
 static void text(uint8_t x,uint8_t y,const char*s,uint8_t a){while(*s&&x<WIDTH)cell(x++,y,*s++,a);}
 static void text_n(uint8_t x,uint8_t y,const char*s,uint8_t a,uint8_t n){while(*s&&n--&&x<WIDTH)cell(x++,y,*s++,a);}
+static void text_hex_byte(uint8_t x,uint8_t y,uint8_t value,uint8_t attr){
+    static const char digits[]="0123456789ABCDEF";
+    cell(x,y,digits[value>>4],attr);
+    cell((uint8_t)(x+1u),y,digits[value&0x0Fu],attr);
+}
 static void border(uint8_t x,uint8_t y,uint8_t w,uint8_t h){for(uint8_t i=0;i<w;i++){char edge=(i==0||i==w-1)?'+':'-';cell((uint8_t)(x+i),y,edge,ATTR_PANEL);cell((uint8_t)(x+i),(uint8_t)(y+h-1),edge,ATTR_PANEL);}for(uint8_t i=1;i+1<h;i++){cell(x,(uint8_t)(y+i),'|',ATTR_PANEL);cell((uint8_t)(x+w-1),(uint8_t)(y+i),'|',ATTR_PANEL);}}
 static void copy_text(char *destination,const char *source){uint8_t i=0;while(source[i]&&i<TERM_INPUT_MAX){destination[i]=source[i];i++;}destination[i]='\0';}
 static void trim_leading_spaces(char **value){while(**value==' '||**value=='\t')(*value)++;}
@@ -572,6 +578,20 @@ static void draw_about(void){
         text(22,17,"Reason:",ATTR_STATUS);
         text_n(30,17,asteros_framebuffer_status_message(framebuffer_parse_status),
                ATTR_NORMAL,48);
+        text(22,18,"Raw bpp=",ATTR_STATUS);
+        text_hex_byte(30,18,framebuffer_parse_info.bits_per_pixel,ATTR_NORMAL);
+        text(33,18,"RGB=",ATTR_STATUS);
+        text_hex_byte(37,18,framebuffer_parse_info.red_position,ATTR_NORMAL);
+        text(39,18,"/",ATTR_NORMAL);
+        text_hex_byte(40,18,framebuffer_parse_info.red_mask_size,ATTR_NORMAL);
+        text(42,18,",",ATTR_NORMAL);
+        text_hex_byte(43,18,framebuffer_parse_info.green_position,ATTR_NORMAL);
+        text(45,18,"/",ATTR_NORMAL);
+        text_hex_byte(46,18,framebuffer_parse_info.green_mask_size,ATTR_NORMAL);
+        text(48,18,",",ATTR_NORMAL);
+        text_hex_byte(49,18,framebuffer_parse_info.blue_position,ATTR_NORMAL);
+        text(51,18,"/",ATTR_NORMAL);
+        text_hex_byte(52,18,framebuffer_parse_info.blue_mask_size,ATTR_NORMAL);
     } else {
         text(22,16,"No framebuffer supplied; VGA text fallback active.",ATTR_NORMAL);
         text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
@@ -760,6 +780,16 @@ void gui_set_framebuffer_status(asteros_gui_framebuffer_status_t status){
 }
 void gui_set_framebuffer_parse_status(asteros_framebuffer_status_t status){
     framebuffer_parse_status=status;
+}
+void gui_set_framebuffer_parse_info(const asteros_framebuffer_info_t *info){
+    if(!info)return;
+    framebuffer_parse_info.bits_per_pixel=info->bits_per_pixel;
+    framebuffer_parse_info.red_position=info->red_position;
+    framebuffer_parse_info.red_mask_size=info->red_mask_size;
+    framebuffer_parse_info.green_position=info->green_position;
+    framebuffer_parse_info.green_mask_size=info->green_mask_size;
+    framebuffer_parse_info.blue_position=info->blue_position;
+    framebuffer_parse_info.blue_mask_size=info->blue_mask_size;
 }
 void gui_set_ata_disk_present(uint8_t present){ata_disk_present=(uint8_t)(present!=0);}
 void gui_set_asteros_volume_present(uint8_t present){asteros_volume_present=(uint8_t)(present!=0);if(!asteros_volume_present)asteros_block_device_present=0;}

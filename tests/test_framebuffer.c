@@ -40,7 +40,6 @@ static void expect_status(asteros_framebuffer_status_t expected) {
         assert(framebuffer.width == 0u);
         assert(framebuffer.height == 0u);
         assert(framebuffer.byte_length == 0u);
-        assert(framebuffer.bits_per_pixel == 0u);
         assert(framebuffer.bytes_per_pixel == 0u);
     }
 }
@@ -98,6 +97,17 @@ static void test_unsupported_types_and_pixel_formats(void) {
     make_valid_info();
     boot_info[111] = 0u;
     expect_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
+    {
+        asteros_framebuffer_info_t framebuffer;
+        assert(asteros_framebuffer_parse_multiboot(
+            ASTEROS_MULTIBOOT_BOOTLOADER_MAGIC, boot_info,
+            &framebuffer) == ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
+        assert(framebuffer.bits_per_pixel == 32u);
+        assert(framebuffer.red_position == 16u);
+        assert(framebuffer.red_mask_size == 0u);
+        assert(framebuffer.green_position == 8u);
+        assert(framebuffer.green_mask_size == 8u);
+    }
 
     make_valid_info();
     boot_info[112] = 16u;
