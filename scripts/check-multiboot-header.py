@@ -14,10 +14,31 @@ def fail(message: str) -> None:
     raise SystemExit(f"multiboot header: {message}")
 
 
+def check_grub_payload(path: Path) -> None:
+    lines = [
+        line.split("#", 1)[0].strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+    payload = "set gfxpayload=640x480x32"
+    try:
+        payload_index = lines.index(payload)
+    except ValueError:
+        fail("GRUB config must request gfxpayload=640x480x32")
+    try:
+        multiboot_index = lines.index("multiboot /boot/kernel.bin")
+    except ValueError:
+        fail("GRUB config does not load /boot/kernel.bin with Multiboot v1")
+    if payload_index >= multiboot_index:
+        fail("GRUB graphics payload must be set before the Multiboot command")
+    if "insmod all_video" not in lines[:payload_index]:
+        fail("GRUB must load video drivers before selecting the graphics payload")
+
+
 def main() -> int:
-    if len(sys.argv) != 2:
-        fail("usage: check-multiboot-header.py KERNEL")
+    if len(sys.argv) != 3:
+        fail("usage: check-multiboot-header.py KERNEL GRUB_CFG")
     image = Path(sys.argv[1]).read_bytes()
+    check_grub_payload(Path(sys.argv[2]))
     offset = image.find(struct.pack("<I", MAGIC), 0, 8192)
     if offset < 0 or offset % 4:
         fail("magic not found on a 4-byte boundary in the first 8192 bytes")
@@ -39,7 +60,7 @@ def main() -> int:
     if video != PREFERRED_VIDEO:
         fail(f"expected preferred video fields {PREFERRED_VIDEO}, got {video}")
 
-    print("multiboot header: valid 640x480x32 preferred graphics request")
+    print("multiboot header and GRUB payload: valid 640x480x32 graphics request")
     return 0
 
 
