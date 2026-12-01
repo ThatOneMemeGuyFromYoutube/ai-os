@@ -159,12 +159,13 @@ def run(args):
                 lambda rows: "Select an application" in rows[5],
                 "return from Terminal to desktop", 3.0)
 
-            # The kernel reports validated optional framebuffer metadata or
-            # the safe VGA fallback without claiming pixel rendering.
+            # The kernel must select the pixel cell compositor before its
+            # first draw while retaining the VGA mirror used by this test.
             send_key(monitor, "a")
             wait_for_screen(monitor, screen_path, process,
-                lambda rows: "VGA text" in rows[16],
-                "framebuffer detection and safe VGA text fallback", 3.0)
+                lambda rows: "Pixel framebuffer renderer active" in rows[16] and
+                             "VGA mirror retained" in rows[16],
+                "active framebuffer GUI backend and VGA text mirror", 3.0)
             send_key(monitor, "esc")
             wait_for_screen(monitor, screen_path, process,
                 lambda rows: "Select an application" in rows[5],
