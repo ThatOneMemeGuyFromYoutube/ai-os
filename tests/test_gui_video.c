@@ -5,8 +5,10 @@
 
 #define TEST_WIDTH 640u
 #define TEST_HEIGHT 480u
-#define TEST_PITCH (TEST_WIDTH * 4u + 16u)
-#define TEST_BYTES (TEST_PITCH * TEST_HEIGHT)
+#define TEST_MAX_WIDTH 800u
+#define TEST_MAX_HEIGHT 600u
+#define TEST_PITCH (TEST_MAX_WIDTH * 4u + 16u)
+#define TEST_BYTES (TEST_PITCH * TEST_MAX_HEIGHT)
 
 static uint8_t pixels[TEST_BYTES];
 static uint16_t cells[ASTEROS_GUI_VIDEO_CELL_COUNT];
@@ -14,7 +16,7 @@ static uint16_t cells[ASTEROS_GUI_VIDEO_CELL_COUNT];
 static asteros_framebuffer_info_t make_info(uint32_t width, uint32_t height) {
     asteros_framebuffer_info_t info;
     info.address = 0xE0000000u;
-    info.byte_length = TEST_BYTES;
+    info.byte_length = TEST_PITCH * height;
     info.pitch = TEST_PITCH;
     info.width = width;
     info.height = height;
@@ -89,7 +91,7 @@ static void test_invalid_physical_extent_is_rejected(void) {
     asteros_gui_video_t video;
     asteros_framebuffer_info_t info = make_info(TEST_WIDTH, TEST_HEIGHT);
     info.address = 0xFFFFF000u;
-    info.byte_length = 0x2000u;
+    info.byte_length = TEST_PITCH * TEST_HEIGHT;
     assert(asteros_gui_video_init(&video, &info, pixels) ==
            ASTEROS_GUI_VIDEO_RENDERER_ERROR);
     assert(!video.active);
