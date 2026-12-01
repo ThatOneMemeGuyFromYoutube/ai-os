@@ -181,20 +181,50 @@ static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
     gui_init();
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_READY);
     gui_handle_key('a');
-    assert(row_contains(16, "Framebuffer metadata validated"));
-    assert(row_contains(16, "VGA text UI is active"));
+    assert(row_contains(16, "Framebuffer valid"));
+    assert(row_contains(16, "VGA fallback active"));
 
     gui_handle_key(27);
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_NONE);
     gui_handle_key('a');
     assert(row_contains(16, "No framebuffer supplied"));
-    assert(row_contains(16, "VGA text mode is active"));
+    assert(row_contains(16, "VGA text fallback active"));
 
     gui_handle_key(27);
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
     gui_handle_key('a');
     assert(row_contains(16, "Framebuffer metadata rejected"));
     assert(row_contains(16, "VGA text mode is active"));
+}
+
+static void test_gui_binds_pixel_surface_before_first_draw(void) {
+    static uint8_t pixels[640u * 4u * 480u];
+    asteros_framebuffer_info_t info;
+    uint32_t offset;
+
+    info.address = 0xE0000000u;
+    info.byte_length = (uint32_t)sizeof pixels;
+    info.pitch = 640u * 4u;
+    info.width = 640u;
+    info.height = 480u;
+    info.bits_per_pixel = 32u;
+    info.bytes_per_pixel = 4u;
+    info.red_position = 16u;
+    info.red_mask_size = 8u;
+    info.green_position = 8u;
+    info.green_mask_size = 8u;
+    info.blue_position = 0u;
+    info.blue_mask_size = 8u;
+
+    assert(gui_set_framebuffer_surface(&info, pixels));
+    gui_init();
+    assert(row_contains(0, "AsterOS"));
+    /* The first title glyph is rasterized at cell (2,0), centered vertically
+       in the 640x480 surface; VGA test memory remains available separately. */
+    offset = 45u * info.pitch + 17u * 4u;
+    assert(pixels[offset] == 0xFFu);
+    assert(pixels[offset + 1u] == 0xFFu);
+    assert(pixels[offset + 2u] == 0xFFu);
 }
 
 static void test_application_help_and_shared_program_catalog(void) {
@@ -250,6 +280,7 @@ int main(void) {
     test_about_discloses_ai_development_and_experimental_status();
     test_framebuffer_status_and_vga_fallback_are_reported();
     test_application_help_and_shared_program_catalog();
+    test_gui_binds_pixel_surface_before_first_draw();
     puts("gui: IDE, application help, and file workflow tests passed");
     return 0;
 }
