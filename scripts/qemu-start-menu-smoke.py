@@ -56,7 +56,7 @@ def connect_monitor(path, process, timeout):
 
 def find_elf_symbol(kernel, symbol):
     image = kernel.read_bytes()
-    if len(image) < 52 or image[:4] != b"\\x7fELF" or image[4] != 1 or image[5] != 1:
+    if len(image) < 52 or image[:4] != b"\x7fELF" or image[4] != 1 or image[5] != 1:
         raise RuntimeError("QEMU smoke requires a little-endian ELF32 kernel")
     header = struct.unpack_from("<HHIIIIIHHHHHH", image, 16)
     section_offset = header[5]
@@ -85,7 +85,7 @@ def find_elf_symbol(kernel, symbol):
             name_offset, value, size = struct.unpack_from("<III", image, offset)
             if name_offset >= len(strings):
                 continue
-            name_end = strings.find(b"\\0", name_offset)
+            name_end = strings.find(b"\0", name_offset)
             if name_end < 0:
                 continue
             name = strings[name_offset:name_end].decode("utf-8", "replace")
