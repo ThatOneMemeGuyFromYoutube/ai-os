@@ -21,17 +21,21 @@ def check_grub_payload(path: Path) -> None:
     ]
     payload = "set gfxpayload=640x480x32"
     try:
-        payload_index = lines.index(payload)
-    except ValueError:
-        fail("GRUB config must request gfxpayload=640x480x32")
-    try:
         multiboot_index = lines.index("multiboot /boot/kernel.bin")
     except ValueError:
         fail("GRUB config does not load /boot/kernel.bin with Multiboot v1")
-    if payload_index >= multiboot_index:
-        fail("GRUB graphics payload must be set before the Multiboot command")
-    if "insmod all_video" not in lines[:payload_index]:
-        fail("GRUB must load video drivers before selecting the graphics payload")
+    try:
+        payload_index = lines.index(payload)
+    except ValueError:
+        fail("GRUB config must override gfxpayload=640x480x32 after loading the kernel")
+    try:
+        boot_index = lines.index("boot")
+    except ValueError:
+        fail("GRUB config does not boot the loaded kernel")
+    if not multiboot_index < payload_index < boot_index:
+        fail("GRUB graphics payload must override the Multiboot fallback after load and before boot")
+    if "insmod all_video" not in lines[:multiboot_index] or        "insmod vbe" not in lines[:multiboot_index]:
+        fail("GRUB must load all video drivers and VBE before the Multiboot command")
 
 
 def main() -> int:
