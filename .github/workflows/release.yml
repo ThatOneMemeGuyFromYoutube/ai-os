@@ -49,7 +49,7 @@ jobs:
             AsterOS 32-bit x86 weekly release.
 
             Desktop update:
-            - The existing 80x25 desktop scene now rasterizes to the validated pixel framebuffer when available, while preserving keyboard/mouse navigation, the VGA mirror, and text-mode fallback.
+            - The existing 80x25 desktop scene now rasterizes to the validated pixel framebuffer when available, while preserving keyboard/mouse navigation and the VGA text fallback.
             - The Run dialog resolves only known built-in application names/aliases and rejects unknown commands; arbitrary transient program execution is not claimed.
 
             Storage update:
@@ -60,13 +60,13 @@ jobs:
 
             Pixel-rendered desktop foundation:
             - The i386 kernel includes a freestanding 32-bpp renderer and a GUI cell compositor. The existing 80x25 scene is rasterized into centered 8x16 pixel cells with VGA-compatible colors; changed cells are repainted only when their contents change.
-            - The GRUB 640x480x32 mode request is enabled after the GUI binds the validated surface before its first draw. The VGA text buffer is mirrored for QEMU monitor tests and retained as the fallback; pixel-native windows, icons, and pointer hit testing remain unfinished.
+            - The GRUB 640x480x32 mode request is enabled after the GUI binds the validated surface before its first draw. The VGA text fallback remains available when the pixel backend is inactive; QEMU monitor tests inspect the named kernel cell-shadow buffer instead of assuming the legacy text aperture is active. Pixel-native windows, icons, and pointer hit testing remain unfinished.
 
             Validation:
             - `make check` (including framebuffer descriptor, renderer, GUI cell-compositor, pixel-surface GUI integration, IPv4/ICMP, keyboard, desktop-input, and GUI host regressions)
             - `make iso`
             - `make check-iso QEMU=qemu-system-i386`
-            - `make check-start-menu-iso QEMU=qemu-system-i386 QEMU_TIMEOUT=12` (active pixel backend, VGA mirror, Terminal `help files`/`help ide`, `apps` inventory, Ctrl+Esc, Run rejection/cancellation, Files launch, and Tab switching in the actual guest)
+            - `make check-start-menu-iso QEMU=qemu-system-i386 QEMU_TIMEOUT=12` (active pixel backend, kernel cell shadow, Terminal `help files`/`help ide`, `apps` inventory, Ctrl+Esc, Run rejection/cancellation, Files launch, and Tab switching in the actual guest)
             - `make check-ne2k-iso QEMU=qemu-system-i386`
             - `make check-ne2k-peer-iso QEMU=qemu-system-i386` (guest ARP resolution and IPv4 ICMP echo request/reply through a deterministic QEMU socket peer)
             - `make check-ata-iso QEMU=qemu-system-i386`
