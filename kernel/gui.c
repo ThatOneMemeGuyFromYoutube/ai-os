@@ -560,8 +560,10 @@ static void draw_about(void){
     text(22,13,"AI-generated code may contain bugs and rough edges.",ATTR_NORMAL);
     text(22,14,"Expect technical debt and incomplete features.",ATTR_NORMAL);
     text(22,15,"Review and test before relying on this software.",ATTR_STATUS);
-    if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_ACTIVE)
+    if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_ACTIVE) {
         text(22,16,"Pixel framebuffer renderer active; VGA fallback retained.",ATTR_NORMAL);
+        text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
+    }
     else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_READY) {
         text(22,16,"Framebuffer valid; VGA fallback active.",ATTR_NORMAL);
         text(22,17,"Reason: framebuffer surface is not usable by the GUI.",ATTR_NORMAL);
