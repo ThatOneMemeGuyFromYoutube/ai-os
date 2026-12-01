@@ -743,6 +743,8 @@ uint8_t gui_set_framebuffer_surface(const asteros_framebuffer_info_t *info,
 void gui_set_framebuffer_status(asteros_gui_framebuffer_status_t status){
     if(status>ASTEROS_GUI_FRAMEBUFFER_ACTIVE)
         status=ASTEROS_GUI_FRAMEBUFFER_REJECTED;
+    if(status==ASTEROS_GUI_FRAMEBUFFER_ACTIVE&&!gui_video_active)
+        status=ASTEROS_GUI_FRAMEBUFFER_READY;
     framebuffer_status=status;
     if(status!=ASTEROS_GUI_FRAMEBUFFER_ACTIVE)gui_video_active=0u;
 }
