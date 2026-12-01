@@ -83,6 +83,8 @@ static uint8_t ata_disk_present;
 static uint8_t asteros_volume_present;
 static uint8_t asteros_block_device_present;
 static asteros_gui_framebuffer_status_t framebuffer_status;
+static asteros_framebuffer_status_t framebuffer_parse_status =
+    ASTEROS_FRAMEBUFFER_NOT_AVAILABLE;
 static asteros_gui_video_t gui_video;
 static uint8_t gui_video_active;
 static const char editor_default_source[] =
@@ -560,13 +562,18 @@ static void draw_about(void){
     text(22,15,"Review and test before relying on this software.",ATTR_STATUS);
     if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_ACTIVE)
         text(22,16,"Pixel framebuffer renderer active; VGA fallback retained.",ATTR_NORMAL);
-    else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_READY)
+    else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_READY) {
         text(22,16,"Framebuffer valid; VGA fallback active.",ATTR_NORMAL);
-    else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_REJECTED)
+        text(22,17,"Reason: framebuffer surface is not usable by the GUI.",ATTR_NORMAL);
+    } else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_REJECTED) {
         text(22,16,"Framebuffer rejected; VGA text fallback active.",ATTR_NORMAL);
-    else
+        text(22,17,"Reason:",ATTR_STATUS);
+        text_n(30,17,asteros_framebuffer_status_message(framebuffer_parse_status),
+               ATTR_NORMAL,48);
+    } else {
         text(22,16,"No framebuffer supplied; VGA text fallback active.",ATTR_NORMAL);
-    text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
+        text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
+    }
     text(22,18,"1-6 or T/F/P/A/C/I launches apps directly.",ATTR_NORMAL);
     text(22,19,"Q, X, Esc or Alt+F4 closes this window.",ATTR_NORMAL);
 }
@@ -748,6 +755,9 @@ void gui_set_framebuffer_status(asteros_gui_framebuffer_status_t status){
         status=ASTEROS_GUI_FRAMEBUFFER_READY;
     framebuffer_status=status;
     if(status!=ASTEROS_GUI_FRAMEBUFFER_ACTIVE)gui_video_active=0u;
+}
+void gui_set_framebuffer_parse_status(asteros_framebuffer_status_t status){
+    framebuffer_parse_status=status;
 }
 void gui_set_ata_disk_present(uint8_t present){ata_disk_present=(uint8_t)(present!=0);}
 void gui_set_asteros_volume_present(uint8_t present){asteros_volume_present=(uint8_t)(present!=0);if(!asteros_volume_present)asteros_block_device_present=0;}

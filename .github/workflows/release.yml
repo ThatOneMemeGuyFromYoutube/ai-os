@@ -56,7 +56,7 @@ jobs:
             - The kernel creates a volume-relative block-device API only after a valid `ASTEROS1` descriptor. Bounds checks exclude the MBR and descriptor sector; ATA writes wait for cache flush. No filesystem is mounted and IDE files remain volatile RAM.
 
             Boot handoff update:
-            - The Multiboot v1 entry forwards the boot magic and information pointer and requests 640x480x32. GRUB derives a fallback list from the header; the menu overrides `gfxpayload=640x480x32` after `multiboot` and before `boot` to keep the handoff 32-bpp. The QEMU desktop test selects `-vga std`; the kernel still validates the actual framebuffer metadata and retains its VGA fallback.
+            - The Multiboot v1 entry forwards the boot magic and information pointer and requests 640x480x32. GRUB derives a fallback list from the header; the menu overrides `gfxpayload=640x480x32` after `multiboot` and before `boot` to keep the handoff 32-bpp. The QEMU desktop test selects `-vga std`; the kernel still validates the actual framebuffer metadata and retains its VGA fallback, while About reports the parser's rejection reason when a boot descriptor is unsupported.
 
             Pixel-rendered desktop foundation:
             - The i386 kernel includes a freestanding 32-bpp renderer and a GUI cell compositor. The existing 80x25 scene is rasterized into centered 8x16 pixel cells with VGA-compatible colors; changed cells are repainted only when their contents change.

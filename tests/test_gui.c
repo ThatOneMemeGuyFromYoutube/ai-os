@@ -191,10 +191,13 @@ static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
     assert(row_contains(16, "VGA text fallback active"));
 
     gui_handle_key(27);
+    gui_set_framebuffer_parse_status(ASTEROS_FRAMEBUFFER_UNSUPPORTED_TYPE);
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
     gui_handle_key('a');
     assert(row_contains(16, "Framebuffer rejected"));
     assert(row_contains(16, "VGA text fallback active"));
+    assert(row_contains(17, "Reason:"));
+    assert(row_contains(17, "Unsupported Multiboot framebuffer type"));
 }
 
 static void test_gui_binds_pixel_surface_before_first_draw(void) {

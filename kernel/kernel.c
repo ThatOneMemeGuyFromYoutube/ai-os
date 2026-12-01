@@ -143,6 +143,7 @@ void kmain(uint32_t multiboot_magic, uint32_t multiboot_info_address){
         multiboot_magic,
         (const uint8_t *)(uintptr_t)multiboot_info_address,
         &framebuffer_info);
+    gui_set_framebuffer_parse_status(framebuffer_status);
     asteros_net_init();
     asteros_pci_init();
     asteros_ne2k_init_default();
