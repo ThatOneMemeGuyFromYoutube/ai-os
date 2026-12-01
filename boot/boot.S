@@ -2,11 +2,15 @@
 .align 4
 /* Multiboot v1 header: keep this in the executable text section so it is
    guaranteed to be at the beginning of the kernel file. */
-/* Keep the video-request flag clear while the GUI still writes VGA text memory.
-   The kernel accepts optional framebuffer metadata when a loader supplies it. */
+/* Request a 640x480x32 linear RGB mode. The GUI binds the validated
+   framebuffer before its first draw and retains a VGA text fallback/mirror. */
 .long 0x1BADB002
-.long 0x00000003
-.long -(0x1BADB002 + 0x00000003)
+.long 0x00000007
+.long -(0x1BADB002 + 0x00000007)
+.long 0
+.long 640
+.long 480
+.long 32
 
 .global _start
 .type _start,@function
