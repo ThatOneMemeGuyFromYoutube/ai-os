@@ -12,8 +12,8 @@
 volatile uint16_t asteros_gui_test_vga[80u * 25u];
 #define VGA asteros_gui_test_vga
 #else
-static volatile uint16_t gui_text_buffer[80u * 25u];
-#define VGA gui_text_buffer
+volatile uint16_t asteros_gui_text_buffer[80u * 25u];
+#define VGA asteros_gui_text_buffer
 #endif
 #define WIDTH 80
 #define HEIGHT 25
@@ -101,11 +101,12 @@ enum { TERM_READY = 0, TERM_HELP, TERM_APPS, TERM_INFO, TERM_VER, TERM_ECHO, TER
 static void cell(uint8_t x,uint8_t y,char c,uint8_t a){if(x<WIDTH&&y<HEIGHT)VGA[(uint16_t)y*WIDTH+x]=((uint16_t)a<<8)|(uint8_t)c;}
 static void gui_present(void){
 #ifndef ASTEROS_GUI_TEST
-    volatile uint16_t *hardware_vga=(volatile uint16_t *)0xB8000;
-    uint16_t index;
-    /* Keep the legacy text aperture mirrored for the safe fallback and
-       monitor-driven regression tests, even while GRUB leaves graphics mode. */
-    for(index=0;index<WIDTH*HEIGHT;index++)hardware_vga[index]=VGA[index];
+    if(!gui_video_active){
+        volatile uint16_t *hardware_vga=(volatile uint16_t *)0xB8000;
+        uint16_t index;
+        /* Only touch the legacy text aperture when it is the active backend. */
+        for(index=0;index<WIDTH*HEIGHT;index++)hardware_vga[index]=VGA[index];
+    }
 #endif
     if(gui_video_active)
         (void)asteros_gui_video_present(&gui_video,VGA);
@@ -558,7 +559,7 @@ static void draw_about(void){
     text(22,14,"Expect technical debt and incomplete features.",ATTR_NORMAL);
     text(22,15,"Review and test before relying on this software.",ATTR_STATUS);
     if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_ACTIVE)
-        text(22,16,"Pixel framebuffer renderer active; VGA mirror retained.",ATTR_NORMAL);
+        text(22,16,"Pixel framebuffer renderer active; VGA fallback retained.",ATTR_NORMAL);
     else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_READY)
         text(22,16,"Framebuffer valid; VGA fallback active.",ATTR_NORMAL);
     else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_REJECTED)
