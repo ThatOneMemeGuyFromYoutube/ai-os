@@ -1,3 +1,29 @@
+## 2026-12-02 — Draw the desktop only after input initialization
+
+The December 2 main-branch CI and release-build runs both built the i386
+kernel and ISO and passed the default QEMU boot check, but failed in
+`check-start-menu-iso`: the first injected `t` key did not launch Terminal.
+The captured guest screen was still the desktop welcome view. Inspection of
+`kernel/kernel.c` found that `gui_init()` drew that screen before
+`mouse_init()`, `timer_init()`, and `keyboard_reset_state()`; the test could
+observe the desktop and send input before the kernel reached its keyboard
+polling loop.
+
+Moved the first GUI draw until after PS/2 mouse setup, PIT initialization, and
+keyboard decoder reset. The framebuffer surface is still selected before
+`gui_init()`, and storage/device status is populated before the first draw.
+This preserves the i386 protected-mode boot path and the keyboard-only fallback
+when the auxiliary mouse controller is unavailable. The fix is on
+`fix/qemu-input-init-order`; a fresh CI run must prove the complete QEMU
+desktop interaction, network, ATA, volume, and AsterBIOS checks before merge or
+release.
+
+This is an OS initialization-order fix, not a GitHub Actions runtime failure.
+The workflows already set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true`; GitHub's
+current notice says Node 20 was removed from hosted runners on September 23,
+2026, and Node 24 is now the default for JavaScript actions. See
+https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/.
+
 ## 2026-12-02 — Fix About diagnostics being overwritten by shared help text
 
 The merge of PR #55 routed the existing 80×25 desktop cell scene through
