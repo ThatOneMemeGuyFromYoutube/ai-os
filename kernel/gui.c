@@ -596,8 +596,10 @@ static void draw_about(void){
         text(22,16,"No framebuffer supplied; VGA text fallback active.",ATTR_NORMAL);
         text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
     }
-    text(22,18,"1-6 or T/F/P/A/C/I launches apps directly.",ATTR_NORMAL);
-    text(22,19,"Q, X, Esc or Alt+F4 closes this window.",ATTR_NORMAL);
+    /* Keep shared help text below row 18: rejected-framebuffer diagnostics
+       occupy that row and must remain readable in the About view. */
+    text(22,20,"1-6 or T/F/P/A/C/I launches apps directly.",ATTR_NORMAL);
+    text(22,21,"Q, X, Esc or Alt+F4 closes this window.",ATTR_NORMAL);
 }
 static void draw_cursor_settings(void){
     text(22,5,"Accessibility and cursor settings",ATTR_STATUS);
