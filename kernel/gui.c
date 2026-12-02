@@ -7,11 +7,13 @@
 #include "ide_file.h"
 #include "tinylang_check.h"
 #include "app_catalog.h"
+#include "gui_video.h"
 #ifdef ASTEROS_GUI_TEST
 volatile uint16_t asteros_gui_test_vga[80u * 25u];
 #define VGA asteros_gui_test_vga
 #else
-#define VGA ((volatile uint16_t*)0xB8000)
+volatile uint16_t asteros_gui_text_buffer[80u * 25u];
+#define VGA asteros_gui_text_buffer
 #endif
 #define WIDTH 80
 #define HEIGHT 25
@@ -81,6 +83,11 @@ static uint8_t ata_disk_present;
 static uint8_t asteros_volume_present;
 static uint8_t asteros_block_device_present;
 static asteros_gui_framebuffer_status_t framebuffer_status;
+static asteros_framebuffer_status_t framebuffer_parse_status =
+    ASTEROS_FRAMEBUFFER_NOT_AVAILABLE;
+static asteros_framebuffer_info_t framebuffer_parse_info;
+static asteros_gui_video_t gui_video;
+static uint8_t gui_video_active;
 static const char editor_default_source[] =
     "# TinyLang source editor\nmov eax, 42\nadd eax, 1\nexit";
 static const char *items[] = {"Terminal", "Files", "Programs", "About", "Settings", "IDE"};
@@ -95,6 +102,18 @@ static const uint8_t start_menu_apps[] = {
 enum { TERM_READY = 0, TERM_HELP, TERM_APPS, TERM_INFO, TERM_VER, TERM_ECHO, TERM_PWD, TERM_HISTORY, TERM_UNAME, TERM_UNKNOWN };
 
 static void cell(uint8_t x,uint8_t y,char c,uint8_t a){if(x<WIDTH&&y<HEIGHT)VGA[(uint16_t)y*WIDTH+x]=((uint16_t)a<<8)|(uint8_t)c;}
+static void gui_present(void){
+#ifndef ASTEROS_GUI_TEST
+    if(!gui_video_active){
+        volatile uint16_t *hardware_vga=(volatile uint16_t *)0xB8000;
+        uint16_t index;
+        /* Only touch the legacy text aperture when it is the active backend. */
+        for(index=0;index<WIDTH*HEIGHT;index++)hardware_vga[index]=VGA[index];
+    }
+#endif
+    if(gui_video_active)
+        (void)asteros_gui_video_present(&gui_video,VGA);
+}
 static uint16_t cursor_index(void){
     return (uint16_t)(mouse_y / 4) * WIDTH + (uint16_t)(mouse_x / 4);
 }
@@ -121,6 +140,11 @@ static void cursor_setting_change(uint8_t setting){
 static void fill(uint8_t x,uint8_t y,uint8_t w,uint8_t h,char c,uint8_t a){for(uint8_t r=0;r<h;r++)for(uint8_t col=0;col<w;col++)cell((uint8_t)(x+col),(uint8_t)(y+r),c,a);}
 static void text(uint8_t x,uint8_t y,const char*s,uint8_t a){while(*s&&x<WIDTH)cell(x++,y,*s++,a);}
 static void text_n(uint8_t x,uint8_t y,const char*s,uint8_t a,uint8_t n){while(*s&&n--&&x<WIDTH)cell(x++,y,*s++,a);}
+static void text_hex_byte(uint8_t x,uint8_t y,uint8_t value,uint8_t attr){
+    static const char digits[]="0123456789ABCDEF";
+    cell(x,y,digits[value>>4],attr);
+    cell((uint8_t)(x+1u),y,digits[value&0x0Fu],attr);
+}
 static void border(uint8_t x,uint8_t y,uint8_t w,uint8_t h){for(uint8_t i=0;i<w;i++){char edge=(i==0||i==w-1)?'+':'-';cell((uint8_t)(x+i),y,edge,ATTR_PANEL);cell((uint8_t)(x+i),(uint8_t)(y+h-1),edge,ATTR_PANEL);}for(uint8_t i=1;i+1<h;i++){cell(x,(uint8_t)(y+i),'|',ATTR_PANEL);cell((uint8_t)(x+w-1),(uint8_t)(y+i),'|',ATTR_PANEL);}}
 static void copy_text(char *destination,const char *source){uint8_t i=0;while(source[i]&&i<TERM_INPUT_MAX){destination[i]=source[i];i++;}destination[i]='\0';}
 static void trim_leading_spaces(char **value){while(**value==' '||**value=='\t')(*value)++;}
@@ -247,7 +271,7 @@ static void draw_terminal_result(void){
         }
         case TERM_INFO:
             text(22,9,"AsterOS 0.1 - 32-bit x86 protected mode",ATTR_NORMAL);
-            text(22,10,"Console: VGA text buffer 80x25",ATTR_NORMAL);
+            text(22,10,"Console: 80x25 pixel/VGA cell grid",ATTR_NORMAL);
             break;
         case TERM_VER:
             text(22,9,"AsterOS 0.1",ATTR_NORMAL);
@@ -542,13 +566,36 @@ static void draw_about(void){
     text(22,13,"AI-generated code may contain bugs and rough edges.",ATTR_NORMAL);
     text(22,14,"Expect technical debt and incomplete features.",ATTR_NORMAL);
     text(22,15,"Review and test before relying on this software.",ATTR_STATUS);
-    if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_READY)
-        text(22,16,"Framebuffer metadata validated; VGA text UI is active.",ATTR_NORMAL);
-    else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_REJECTED)
-        text(22,16,"Framebuffer metadata rejected; VGA text mode is active.",ATTR_NORMAL);
-    else
-        text(22,16,"No framebuffer supplied; VGA text mode is active.",ATTR_NORMAL);
-    text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
+    if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_ACTIVE) {
+        text(22,16,"Pixel framebuffer renderer active; VGA fallback retained.",ATTR_NORMAL);
+        text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
+    }
+    else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_READY) {
+        text(22,16,"Framebuffer valid; VGA fallback active.",ATTR_NORMAL);
+        text(22,17,"Reason: framebuffer surface is not usable by the GUI.",ATTR_NORMAL);
+    } else if(framebuffer_status==ASTEROS_GUI_FRAMEBUFFER_REJECTED) {
+        text(22,16,"Framebuffer rejected; VGA text fallback active.",ATTR_NORMAL);
+        text(22,17,"Reason:",ATTR_STATUS);
+        text_n(30,17,asteros_framebuffer_status_message(framebuffer_parse_status),
+               ATTR_NORMAL,48);
+        text(22,18,"Raw bpp=",ATTR_STATUS);
+        text_hex_byte(30,18,framebuffer_parse_info.bits_per_pixel,ATTR_NORMAL);
+        text(33,18,"RGB=",ATTR_STATUS);
+        text_hex_byte(37,18,framebuffer_parse_info.red_position,ATTR_NORMAL);
+        text(39,18,"/",ATTR_NORMAL);
+        text_hex_byte(40,18,framebuffer_parse_info.red_mask_size,ATTR_NORMAL);
+        text(42,18,",",ATTR_NORMAL);
+        text_hex_byte(43,18,framebuffer_parse_info.green_position,ATTR_NORMAL);
+        text(45,18,"/",ATTR_NORMAL);
+        text_hex_byte(46,18,framebuffer_parse_info.green_mask_size,ATTR_NORMAL);
+        text(48,18,",",ATTR_NORMAL);
+        text_hex_byte(49,18,framebuffer_parse_info.blue_position,ATTR_NORMAL);
+        text(51,18,"/",ATTR_NORMAL);
+        text_hex_byte(52,18,framebuffer_parse_info.blue_mask_size,ATTR_NORMAL);
+    } else {
+        text(22,16,"No framebuffer supplied; VGA text fallback active.",ATTR_NORMAL);
+        text(22,17,"Enter opens the selected app; arrows or W/S navigate.",ATTR_NORMAL);
+    }
     text(22,18,"1-6 or T/F/P/A/C/I launches apps directly.",ATTR_NORMAL);
     text(22,19,"Q, X, Esc or Alt+F4 closes this window.",ATTR_NORMAL);
 }
@@ -584,7 +631,7 @@ static void draw_desktop_surface(void){
     text(63,7,"IDE",ATTR_ICON);
     text(63,8,"[SRC]",ATTR_ICON);
     text(23,17,"AsterOS desktop",ATTR_TITLE);
-    text(23,18,"VGA text-mode workspace",ATTR_NORMAL);
+    text(23,18,"80x25 desktop cell workspace",ATTR_NORMAL);
 }
 static void draw_context_menu(void){
     uint8_t row;
@@ -710,12 +757,39 @@ static void draw_selected_app(void){
         else draw_editor();
     }
 }
-void gui_draw(void){cursor_clear();fill(0,0,WIDTH,HEIGHT,' ',ATTR_NORMAL);fill(0,0,WIDTH,1,' ',ATTR_TITLE);text(2,0,"AsterOS",ATTR_TITLE);text(68,0,"Desktop",ATTR_TITLE);border(1,2,18,19);text(3,3,"Applications",ATTR_PANEL);for(uint8_t i=0;i<ASTEROS_APP_COUNT;i++)text(3,(uint8_t)(5+i*2),items[i],i==selected?ATTR_SELECT:ATTR_PANEL);draw_desktop_surface();border(20,2,59,19);text(22,3,"Welcome to AsterOS",ATTR_NORMAL);draw_selected_app();draw_taskbar();draw_start_menu();draw_run_dialog();draw_context_menu();cursor_draw();}
-void gui_init(void){ata_disk_present=0;asteros_volume_present=0;asteros_block_device_present=0;framebuffer_status=ASTEROS_GUI_FRAMEBUFFER_NONE;selected=0;keyboard_click_enabled=1;start_menu_open=0;start_menu_selection=0;run_dialog_open=0;run_length=0;run_buffer[0]='\0';run_status[0]='\0';context_menu_open=0;context_menu_selection=ASTEROS_CONTEXT_MENU_OPEN;context_menu_target=ASTEROS_HIT_NONE;active_app=-1;mouse_x=WIDTH*2;mouse_y=HEIGHT*2;cursor_active=0;cursor_visible=1;cursor_speed=1;cursor_shape=0;cursor_color=0;terminal_result=TERM_READY;terminal_output[0]='\0';terminal_history_clear(&terminal_history_state);terminal_history_output[0]='\0';terminal_reset_input();editor_prompt_mode=EDITOR_PROMPT_NONE;editor_prompt_length=0;editor_status[0]='\0';asteros_ide_file_init(&editor_file,"HELLO.TL");set_short_status(files_status,"RAM files are volatile");files_selected=0;(void)asteros_fs_write(editor_file.name,(const uint8_t *)editor_default_source,(uint16_t)(sizeof editor_default_source-1u));asteros_editor_init(&editor_state,editor_default_source);editor_scroll_line=0;gui_draw();}
+void gui_draw(void){cursor_clear();fill(0,0,WIDTH,HEIGHT,' ',ATTR_NORMAL);fill(0,0,WIDTH,1,' ',ATTR_TITLE);text(2,0,"AsterOS",ATTR_TITLE);text(68,0,"Desktop",ATTR_TITLE);border(1,2,18,19);text(3,3,"Applications",ATTR_PANEL);for(uint8_t i=0;i<ASTEROS_APP_COUNT;i++)text(3,(uint8_t)(5+i*2),items[i],i==selected?ATTR_SELECT:ATTR_PANEL);draw_desktop_surface();border(20,2,59,19);text(22,3,"Welcome to AsterOS",ATTR_NORMAL);draw_selected_app();draw_taskbar();draw_start_menu();draw_run_dialog();draw_context_menu();cursor_draw();gui_present();}
+void gui_init(void){ata_disk_present=0;asteros_volume_present=0;asteros_block_device_present=0;selected=0;keyboard_click_enabled=1;start_menu_open=0;start_menu_selection=0;run_dialog_open=0;run_length=0;run_buffer[0]='\0';run_status[0]='\0';context_menu_open=0;context_menu_selection=ASTEROS_CONTEXT_MENU_OPEN;context_menu_target=ASTEROS_HIT_NONE;active_app=-1;mouse_x=WIDTH*2;mouse_y=HEIGHT*2;cursor_active=0;cursor_visible=1;cursor_speed=1;cursor_shape=0;cursor_color=0;terminal_result=TERM_READY;terminal_output[0]='\0';terminal_history_clear(&terminal_history_state);terminal_history_output[0]='\0';terminal_reset_input();editor_prompt_mode=EDITOR_PROMPT_NONE;editor_prompt_length=0;editor_status[0]='\0';asteros_ide_file_init(&editor_file,"HELLO.TL");set_short_status(files_status,"RAM files are volatile");files_selected=0;(void)asteros_fs_write(editor_file.name,(const uint8_t *)editor_default_source,(uint16_t)(sizeof editor_default_source-1u));asteros_editor_init(&editor_state,editor_default_source);editor_scroll_line=0;gui_draw();}
+uint8_t gui_set_framebuffer_surface(const asteros_framebuffer_info_t *info,
+                                    volatile uint8_t *pixels){
+    if(asteros_gui_video_init(&gui_video,info,pixels)==ASTEROS_GUI_VIDEO_OK){
+        gui_video_active=1u;
+        framebuffer_status=ASTEROS_GUI_FRAMEBUFFER_ACTIVE;
+        return 1u;
+    }
+    gui_video_active=0u;
+    framebuffer_status=ASTEROS_GUI_FRAMEBUFFER_READY;
+    return 0u;
+}
 void gui_set_framebuffer_status(asteros_gui_framebuffer_status_t status){
-    if(status>ASTEROS_GUI_FRAMEBUFFER_REJECTED)
+    if(status>ASTEROS_GUI_FRAMEBUFFER_ACTIVE)
         status=ASTEROS_GUI_FRAMEBUFFER_REJECTED;
+    if(status==ASTEROS_GUI_FRAMEBUFFER_ACTIVE&&!gui_video_active)
+        status=ASTEROS_GUI_FRAMEBUFFER_READY;
     framebuffer_status=status;
+    if(status!=ASTEROS_GUI_FRAMEBUFFER_ACTIVE)gui_video_active=0u;
+}
+void gui_set_framebuffer_parse_status(asteros_framebuffer_status_t status){
+    framebuffer_parse_status=status;
+}
+void gui_set_framebuffer_parse_info(const asteros_framebuffer_info_t *info){
+    if(!info)return;
+    framebuffer_parse_info.bits_per_pixel=info->bits_per_pixel;
+    framebuffer_parse_info.red_position=info->red_position;
+    framebuffer_parse_info.red_mask_size=info->red_mask_size;
+    framebuffer_parse_info.green_position=info->green_position;
+    framebuffer_parse_info.green_mask_size=info->green_mask_size;
+    framebuffer_parse_info.blue_position=info->blue_position;
+    framebuffer_parse_info.blue_mask_size=info->blue_mask_size;
 }
 void gui_set_ata_disk_present(uint8_t present){ata_disk_present=(uint8_t)(present!=0);}
 void gui_set_asteros_volume_present(uint8_t present){asteros_volume_present=(uint8_t)(present!=0);if(!asteros_volume_present)asteros_block_device_present=0;}
@@ -986,6 +1060,7 @@ void gui_handle_mouse(int8_t dx,int8_t dy,uint8_t buttons){
     if(run_dialog_open){
         previous_buttons=pressed;
         cursor_draw();
+        gui_present();
         return;
     }
     if(right_edge&&start_menu_open)start_menu_open=0;
@@ -1054,5 +1129,5 @@ void gui_handle_mouse(int8_t dx,int8_t dy,uint8_t buttons){
     }
     previous_buttons=pressed;
     if(redraw)gui_draw();
-    else cursor_draw();
+    else{cursor_draw();gui_present();}
 }

@@ -143,6 +143,8 @@ void kmain(uint32_t multiboot_magic, uint32_t multiboot_info_address){
         multiboot_magic,
         (const uint8_t *)(uintptr_t)multiboot_info_address,
         &framebuffer_info);
+    gui_set_framebuffer_parse_status(framebuffer_status);
+    gui_set_framebuffer_parse_info(&framebuffer_info);
     asteros_net_init();
     asteros_pci_init();
     asteros_ne2k_init_default();
@@ -169,13 +171,19 @@ void kmain(uint32_t multiboot_magic, uint32_t multiboot_info_address){
             &primary_asteros_volume, &ata_primary_master,
             ata_read_sector, ata_write_sector);
     }
-    gui_init();
-    if (framebuffer_status == ASTEROS_FRAMEBUFFER_OK)
-        gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_READY);
-    else if (framebuffer_status == ASTEROS_FRAMEBUFFER_NOT_AVAILABLE)
+    /* Select the pixel backend before gui_init() performs its first draw.
+       Paging is not enabled, so the validated physical address is directly
+       addressable through the kernel's flat protected-mode data segment. */
+    if (framebuffer_status == ASTEROS_FRAMEBUFFER_OK) {
+        if (!gui_set_framebuffer_surface(&framebuffer_info,
+                (volatile uint8_t *)(uintptr_t)framebuffer_info.address))
+            gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_READY);
+    } else if (framebuffer_status == ASTEROS_FRAMEBUFFER_NOT_AVAILABLE) {
         gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_NONE);
-    else
+    } else {
         gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
+    }
+    gui_init();
     gui_set_ata_disk_present(ata_primary_master.present);
     gui_set_asteros_volume_present(primary_asteros_volume.present);
     gui_set_asteros_block_device_present(primary_asteros_blockdev.present);

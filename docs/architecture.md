@@ -11,20 +11,23 @@ AsterOS deliberately keeps the classic CP/M family separation visible:
 
 ## Multiboot framebuffer handoff
 
-The Multiboot v1 entry now forwards the bootloader magic (EAX) and information pointer (EBX) to `kmain`. `kernel/framebuffer.c` reads the optional framebuffer extension and currently accepts only 32-bpp direct-RGB surfaces. It validates the 64-bit physical address against the i386 address space, nonzero dimensions, maximum dimensions and extent, minimum pitch, and non-overlapping RGB channel masks. Unsupported formats and malformed descriptors are rejected without touching the framebuffer.
+The Multiboot v1 entry forwards EAX (boot magic) and EBX (information pointer) to `kmain` and requests a preferred 640×480×32 linear RGB mode. GRUB converts that preference into a fallback sequence that may include other pixel depths; `iso/boot/grub/grub.cfg` overrides `gfxpayload=640x480x32` after loading the kernel with `multiboot` and before `boot`, so the kernel's 32-bpp-only renderer receives a compatible mode when VBE provides one. VBE is loaded explicitly, and the kernel still validates the actual descriptor rather than trusting the request. `kernel/framebuffer.c` accepts only bounded 32-bpp direct-RGB descriptors and validates the 64-bit physical address against the i386 address space, nonzero dimensions, maximum dimensions and extent, minimum pitch, and non-overlapping RGB channel masks. Unsupported formats and malformed descriptors are rejected without dereferencing the reported surface.
 
-The kernel deliberately does not set the Multiboot video-mode request bit yet: `kernel/gui.c` still writes the VGA text buffer, so switching GRUB into graphics mode before a pixel renderer exists would leave the current desktop invisible. The About screen reports validated metadata or the text-mode fallback. Enable the graphics request only when the pixel renderer can be selected before the first GUI draw. `make check-framebuffer` covers the descriptor parser without privileged hardware access.
+Before `gui_init()` performs its first draw, `kernel/kernel.c` binds the validated physical address to `kernel/gui_video.c`. The current kernel has paging disabled and flat protected-mode data segments, so the validated physical address is directly addressable; enabling paging will require an explicit framebuffer mapping before this handoff can remain valid. Surfaces smaller than 640×400 are not selected. The About screen distinguishes an active pixel backend from the VGA fallback and displays the framebuffer parser's rejection reason plus raw pixel depth/channel masks when the descriptor is unsupported.
 
-## Freestanding pixel renderer
+## Freestanding pixel renderer and GUI compositor
 
-`kernel/renderer.c` is a small, allocation-free drawing core over a caller-owned,
-already mapped 32-bpp direct-RGB surface. It honors the framebuffer pitch and
-validated channel layout, and provides clipped pixels, rectangles, lines,
-same-format bitmap blits, and compact 5x7 text. It does not map physical memory,
-allocate a back buffer, or select a boot video mode. The GUI still writes VGA
-text memory; the renderer is a separately host-tested foundation until the
-desktop can bind a validated surface before its first draw and retain a safe
-VGA fallback.
+`kernel/renderer.c` is an allocation-free drawing core over a caller-owned,
+already mapped 32-bpp direct-RGB surface. It honors pitch and channel layout,
+and provides clipped pixels, rectangles, lines, same-format bitmap blits, and
+compact 5×7 text. `kernel/gui_video.c` adapts the existing 80×25 character-cell
+scene to that core using centered 8×16 pixel cells, VGA-compatible foreground /
+background colors, and a previous-cell snapshot so unchanged cells are not
+repainted. The current font maps lowercase to uppercase. The GUI still composes
+text cells rather than pixel-native windows and icons. The kernel keeps a named
+cell-shadow buffer for QEMU monitor tests and copies it to `0xB8000` only when
+the pixel backend is inactive. Neither module allocates a full-screen back
+buffer or maps physical memory itself.
 
 The project may grow a GUI, but the GUI is a client of the same service/process model rather than a replacement for it.
 

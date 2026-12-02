@@ -21,18 +21,19 @@ The bounded QEMU boot targets call `scripts/qemu-smoke.sh` rather than embedding
 
 ## Framebuffer boot-mode handoff
 
-Keep the Multiboot v1 graphics-mode request disabled while the desktop still writes to VGA text memory. The kernel may validate optional framebuffer metadata, but do not ask GRUB to switch video modes until a pixel renderer can take over before the first GUI draw and the VGA fallback is exercised.
+The Multiboot v1 header requests a preferred 640×480×32 mode; GRUB converts the request into a fallback list (including the requested depth, a resolution-only mode, and automatic selection). Because AsterOS currently accepts only 32-bpp direct RGB, `iso/boot/grub/grub.cfg` overrides `gfxpayload=640x480x32` inside the menu entry after `multiboot /boot/kernel.bin` and before `boot`; setting it earlier is ineffective because the Multiboot command rewrites the variable from the header. Load `vbe` explicitly and keep the parser authoritative: always inspect the actual boot-info descriptor. The QEMU desktop smoke pins `-vga std` so the test adapter exposes the requested 32-bpp mode, while real machines without a compatible mode retain the VGA text fallback. If the parser rejects the boot descriptor, the About screen distinguishes unsupported pixel depth from invalid RGB channel masks and shows the raw bpp/mask bytes in hex; use that evidence before changing accepted formats or weakening bounds checks. The video fields are at header byte offsets 32–44: keep the five a.out address-field slots at offsets 12–28 even when flag 16 is clear. `scripts/check-multiboot-header.py` validates the header layout, VBE modules, and payload ordering. The current kernel has paging disabled, so its flat protected-mode data segment directly addresses the parser-validated physical framebuffer. If paging is introduced, add an explicit framebuffer mapping before this pointer is used. Keep the named VGA-compatible text shadow: copy it to `0xB8000` only when the pixel backend is inactive. QEMU monitor-driven desktop tests resolve the shadow's ELF symbol and inspect it directly, because the legacy VGA text aperture is not readable as text memory while VBE graphics mode is active.
 
 ## Pixel renderer ownership and bounds
 
 The freestanding renderer accepts a caller-owned, already mapped 32-bpp surface;
-it does not map physical addresses, allocate a back buffer, or switch video
-modes. Keep pitch and byte-length checks at the surface boundary, clip every
-drawing operation, and keep bitmap source memory separate from the destination.
-Line endpoints are signed 16-bit values so clipping arithmetic stays bounded
-without 64-bit division helpers on the i386 link. Do not route the desktop
-through this module or enable GRUB graphics mode until the kernel binds the
-validated surface before the first draw and exercises the VGA fallback.
+it does not map physical addresses or allocate a full-screen back buffer. The
+`gui_video` adapter owns only a 2,000-cell previous-frame snapshot and rasterizes
+changed 80×25 cells into centered 8×16 pixel cells on surfaces at least 640×400.
+Keep pitch and byte-length checks at the surface boundary, clip every drawing
+operation, and keep bitmap source memory separate from the destination. Line
+endpoints are signed 16-bit values so clipping arithmetic stays bounded without
+64-bit division helpers on the i386 link. Pixel-native windows, icons, and
+framebuffer-coordinate mouse hit testing remain separate follow-up work.
 
 ## Optional firmware build toolchain
 

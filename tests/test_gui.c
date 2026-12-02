@@ -181,20 +181,81 @@ static void test_framebuffer_status_and_vga_fallback_are_reported(void) {
     gui_init();
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_READY);
     gui_handle_key('a');
-    assert(row_contains(16, "Framebuffer metadata validated"));
-    assert(row_contains(16, "VGA text UI is active"));
+    assert(row_contains(16, "Framebuffer valid"));
+    assert(row_contains(16, "VGA fallback active"));
 
     gui_handle_key(27);
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_NONE);
     gui_handle_key('a');
     assert(row_contains(16, "No framebuffer supplied"));
-    assert(row_contains(16, "VGA text mode is active"));
+    assert(row_contains(16, "VGA text fallback active"));
 
     gui_handle_key(27);
+    {
+        asteros_framebuffer_info_t raw_format;
+        memset(&raw_format, 0, sizeof raw_format);
+        raw_format.bits_per_pixel = 32u;
+        raw_format.red_position = 16u;
+        raw_format.red_mask_size = 0u;
+        raw_format.green_position = 8u;
+        raw_format.green_mask_size = 8u;
+        raw_format.blue_position = 0u;
+        raw_format.blue_mask_size = 8u;
+        gui_set_framebuffer_parse_info(&raw_format);
+    }
+    gui_set_framebuffer_parse_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
     gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
     gui_handle_key('a');
-    assert(row_contains(16, "Framebuffer metadata rejected"));
-    assert(row_contains(16, "VGA text mode is active"));
+    assert(row_contains(16, "Framebuffer rejected"));
+    assert(row_contains(16, "VGA text fallback active"));
+    assert(row_contains(17, "Reason:"));
+    assert(row_contains(17, "Invalid RGB framebuffer channel masks"));
+    assert(row_contains(18, "Raw bpp=20"));
+    assert(row_contains(18, "RGB=10/00"));
+    assert(row_contains(18, "08/08"));
+    assert(row_contains(18, "00/08"));
+}
+
+static void test_gui_binds_pixel_surface_before_first_draw(void) {
+    static uint8_t small_pixels[320u * 4u * 200u];
+    static uint8_t pixels[640u * 4u * 480u];
+    asteros_framebuffer_info_t info;
+    uint32_t offset;
+
+    info.address = 0xE0000000u;
+    info.byte_length = (uint32_t)sizeof small_pixels;
+    info.pitch = 320u * 4u;
+    info.width = 320u;
+    info.height = 200u;
+    info.bits_per_pixel = 32u;
+    info.bytes_per_pixel = 4u;
+    info.red_position = 16u;
+    info.red_mask_size = 8u;
+    info.green_position = 8u;
+    info.green_mask_size = 8u;
+    info.blue_position = 0u;
+    info.blue_mask_size = 8u;
+
+    /* A valid but too-small surface must leave the VGA fallback selected. */
+    assert(!gui_set_framebuffer_surface(&info, small_pixels));
+    gui_init();
+    gui_handle_key('a');
+    assert(row_contains(16, "Framebuffer valid"));
+    assert(row_contains(16, "VGA fallback active"));
+
+    info.byte_length = (uint32_t)sizeof pixels;
+    info.pitch = 640u * 4u;
+    info.width = 640u;
+    info.height = 480u;
+    assert(gui_set_framebuffer_surface(&info, pixels));
+    gui_init();
+    assert(row_contains(0, "AsterOS"));
+    /* The first title glyph is rasterized at cell (2,0), centered vertically
+       in the 640x480 surface; VGA test memory remains available separately. */
+    offset = 45u * info.pitch + 17u * 4u;
+    assert(pixels[offset] == 0xFFu);
+    assert(pixels[offset + 1u] == 0xFFu);
+    assert(pixels[offset + 2u] == 0xFFu);
 }
 
 static void test_application_help_and_shared_program_catalog(void) {
@@ -250,6 +311,7 @@ int main(void) {
     test_about_discloses_ai_development_and_experimental_status();
     test_framebuffer_status_and_vga_fallback_are_reported();
     test_application_help_and_shared_program_catalog();
+    test_gui_binds_pixel_surface_before_first_draw();
     puts("gui: IDE, application help, and file workflow tests passed");
     return 0;
 }

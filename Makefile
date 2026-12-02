@@ -49,7 +49,10 @@ build/framebuffer.o: kernel/framebuffer.c kernel/framebuffer.h | build
 build/renderer.o: kernel/renderer.c kernel/renderer.h kernel/framebuffer.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
-build/gui.o: kernel/gui.c kernel/gui.h kernel/fs.h kernel/ide_file.h kernel/terminal.h kernel/desktop_input.h kernel/app_catalog.h kernel/editor.h kernel/tinylang_check.h | build
+build/gui_video.o: kernel/gui_video.c kernel/gui_video.h kernel/renderer.h kernel/framebuffer.h | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/gui.o: kernel/gui.c kernel/gui.h kernel/gui_video.h kernel/framebuffer.h kernel/fs.h kernel/ide_file.h kernel/terminal.h kernel/desktop_input.h kernel/app_catalog.h kernel/editor.h kernel/tinylang_check.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/editor.o: kernel/editor.c kernel/editor.h | build
@@ -118,6 +121,12 @@ build/test-renderer: kernel/renderer.c kernel/renderer.h kernel/framebuffer.h te
 check-renderer: build/test-renderer
 	./build/test-renderer
 
+build/test-gui-video: kernel/gui_video.c kernel/gui_video.h kernel/renderer.c kernel/renderer.h kernel/framebuffer.c kernel/framebuffer.h tests/test_gui_video.c | build
+	$(HOSTCC) $(HOSTCFLAGS) -Ikernel kernel/gui_video.c kernel/renderer.c kernel/framebuffer.c tests/test_gui_video.c -o $@
+
+check-gui-video: build/test-gui-video
+	./build/test-gui-video
+
 build/test-volume: kernel/volume.c kernel/volume.h tests/test_volume.c | build
 	$(HOSTCC) $(HOSTCFLAGS) -Ikernel kernel/volume.c tests/test_volume.c -o $@
 
@@ -142,8 +151,8 @@ build/test-tinylang-check: kernel/tinylang_check.c kernel/tinylang_check.h tests
 check-tinylang-check: build/test-tinylang-check
 	./build/test-tinylang-check
 
-build/test-gui: kernel/gui.c kernel/gui.h kernel/editor.c kernel/editor.h kernel/tinylang_check.c kernel/tinylang_check.h kernel/fs.c kernel/fs.h kernel/ide_file.c kernel/ide_file.h kernel/keyboard.c kernel/keyboard.h kernel/desktop_input.c kernel/desktop_input.h kernel/app_catalog.c kernel/app_catalog.h kernel/terminal.c kernel/terminal.h tests/test_gui.c | build
-	$(HOSTCC) $(HOSTCFLAGS) -DASTEROS_GUI_TEST -Ikernel kernel/gui.c kernel/editor.c kernel/tinylang_check.c kernel/fs.c kernel/ide_file.c kernel/keyboard.c kernel/desktop_input.c kernel/app_catalog.c kernel/terminal.c tests/test_gui.c -o $@
+build/test-gui: kernel/gui.c kernel/gui.h kernel/gui_video.c kernel/gui_video.h kernel/renderer.c kernel/renderer.h kernel/framebuffer.c kernel/framebuffer.h kernel/editor.c kernel/editor.h kernel/tinylang_check.c kernel/tinylang_check.h kernel/fs.c kernel/fs.h kernel/ide_file.c kernel/ide_file.h kernel/keyboard.c kernel/keyboard.h kernel/desktop_input.c kernel/desktop_input.h kernel/app_catalog.c kernel/app_catalog.h kernel/terminal.c kernel/terminal.h tests/test_gui.c | build
+	$(HOSTCC) $(HOSTCFLAGS) -DASTEROS_GUI_TEST -Ikernel kernel/gui.c kernel/framebuffer.c kernel/gui_video.c kernel/renderer.c kernel/editor.c kernel/tinylang_check.c kernel/fs.c kernel/ide_file.c kernel/keyboard.c kernel/desktop_input.c kernel/app_catalog.c kernel/terminal.c tests/test_gui.c -o $@
 
 check-gui: build/test-gui
 	./build/test-gui
@@ -232,8 +241,8 @@ build/test-keyboard: kernel/keyboard.c kernel/keyboard.h tests/test_keyboard.c |
 check-keyboard: build/test-keyboard
 	./build/test-keyboard
 
-build/kernel.bin: build/boot.o build/kernel.o build/framebuffer.o build/renderer.o build/gui.o build/editor.o build/tinylang_check.o build/fs.o build/ide_file.o build/keyboard.o build/desktop_input.o build/app_catalog.o build/terminal.o build/ps2_wait.o build/net.o build/arp.o build/ipv4.o build/icmp.o build/pci.o build/ne2k.o build/ata_pio.o build/volume.o build/blockdev.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ build/boot.o build/kernel.o build/framebuffer.o build/renderer.o build/gui.o build/editor.o build/tinylang_check.o build/fs.o build/ide_file.o build/keyboard.o build/desktop_input.o build/app_catalog.o build/terminal.o build/ps2_wait.o build/net.o build/arp.o build/ipv4.o build/icmp.o build/pci.o build/ne2k.o build/ata_pio.o build/volume.o build/blockdev.o
+build/kernel.bin: build/boot.o build/kernel.o build/framebuffer.o build/renderer.o build/gui_video.o build/gui.o build/editor.o build/tinylang_check.o build/fs.o build/ide_file.o build/keyboard.o build/desktop_input.o build/app_catalog.o build/terminal.o build/ps2_wait.o build/net.o build/arp.o build/ipv4.o build/icmp.o build/pci.o build/ne2k.o build/ata_pio.o build/volume.o build/blockdev.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ build/boot.o build/kernel.o build/framebuffer.o build/renderer.o build/gui_video.o build/gui.o build/editor.o build/tinylang_check.o build/fs.o build/ide_file.o build/keyboard.o build/desktop_input.o build/app_catalog.o build/terminal.o build/ps2_wait.o build/net.o build/arp.o build/ipv4.o build/icmp.o build/pci.o build/ne2k.o build/ata_pio.o build/volume.o build/blockdev.o
 
 build/hello.com: toolchain/tinylang.py toolchain/examples/hello.tl | build
 	$(PYTHON) toolchain/tinylang.py toolchain/examples/hello.tl $@
@@ -349,15 +358,16 @@ check-artifacts: all program
 	@$(SIZE) build/kernel.bin
 	@command -v $(GRUB_FILE) >/dev/null || (echo "error: missing grub-file" >&2; exit 1)
 	@$(GRUB_FILE) --is-x86-multiboot build/kernel.bin || (echo "error: kernel.bin is not recognized as a Multiboot v1 kernel" >&2; exit 1)
+	@$(PYTHON) scripts/check-multiboot-header.py build/kernel.bin iso/boot/grub/grub.cfg
 
 check-iso: iso
 	@command -v $(QEMU) >/dev/null || (echo "error: missing QEMU binary $(QEMU)" >&2; exit 1)
 	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -cdrom build/ai-os.iso -display none -serial stdio -no-reboot -no-shutdown
 
 # Exercise Ctrl+Esc, Start-menu navigation, Run cancellation/launch, and Tab
-# switching against the actual VGA text buffer of a running QEMU guest.
+# switching against the kernel cell shadow of a running QEMU guest.
 check-start-menu-iso: iso scripts/qemu-start-menu-smoke.py
-	$(PYTHON) scripts/qemu-start-menu-smoke.py --qemu "$(QEMU)" --iso build/ai-os.iso --timeout "$(QEMU_TIMEOUT)"
+	$(PYTHON) scripts/qemu-start-menu-smoke.py --qemu "$(QEMU)" --iso build/ai-os.iso --kernel build/kernel.bin --timeout "$(QEMU_TIMEOUT)"
 
 # Boot with the same PCI RTL8029-compatible NE2000 device used by the v86 selector.
 check-ne2k-iso: iso
@@ -394,7 +404,7 @@ check-volume-iso: iso scripts/create-volume-image.py
 	$(PYTHON) scripts/create-volume-image.py --output build/asteros-volume-test.img
 	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -drive file=build/asteros-volume-test.img,format=raw,if=ide,index=0 -cdrom build/ai-os.iso -boot order=d -display none -serial stdio -no-reboot -no-shutdown
 
-check: check-toolchain check-framebuffer check-renderer check-keyboard check-editor check-tinylang-check check-app-catalog check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-ata-pio check-volume check-blockdev check-examples check-listings check-compile check-inspect check-source
+check: check-toolchain check-framebuffer check-renderer check-gui-video check-keyboard check-editor check-tinylang-check check-app-catalog check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-ata-pio check-volume check-blockdev check-examples check-listings check-compile check-inspect check-source
 	PYTHONPATH=toolchain $(PYTHON) toolchain/test_tinylang.py
 	$(MAKE) check-artifacts
 
@@ -412,4 +422,4 @@ run-iso: build/ai-os.iso
 clean:
 	rm -rf build
 
-.PHONY: all check check-artifacts check-framebuffer check-renderer asterbios run-asterbios-iso check-iso check-start-menu-iso check-ne2k-iso check-ne2k-peer-iso check-asterbios-iso check-ata-iso check-volume-iso check-ata-pio check-volume check-blockdev check-app-catalog check-keyboard check-editor check-tinylang-check check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-toolchain check-examples check-listings check-compile check-inspect examples listings compile inspect check-source clean iso package-release program run run-iso test
+.PHONY: all check check-artifacts check-framebuffer check-renderer check-gui-video asterbios run-asterbios-iso check-iso check-start-menu-iso check-ne2k-iso check-ne2k-peer-iso check-asterbios-iso check-ata-iso check-volume-iso check-ata-pio check-volume check-blockdev check-app-catalog check-keyboard check-editor check-tinylang-check check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-toolchain check-examples check-listings check-compile check-inspect examples listings compile inspect check-source clean iso package-release program run run-iso test

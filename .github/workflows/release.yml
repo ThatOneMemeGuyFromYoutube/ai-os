@@ -49,24 +49,24 @@ jobs:
             AsterOS 32-bit x86 weekly release.
 
             Desktop update:
-            - The VGA text-mode desktop now has a Start menu opened by clicking Start or pressing Ctrl+Esc, with keyboard/mouse navigation and shortcuts for the built-in applications.
+            - The existing 80x25 desktop scene now rasterizes to the validated pixel framebuffer when available, while preserving keyboard/mouse navigation and the VGA text fallback.
             - The Run dialog resolves only known built-in application names/aliases and rejects unknown commands; arbitrary transient program execution is not claimed.
 
             Storage update:
             - The kernel creates a volume-relative block-device API only after a valid `ASTEROS1` descriptor. Bounds checks exclude the MBR and descriptor sector; ATA writes wait for cache flush. No filesystem is mounted and IDE files remain volatile RAM.
 
             Boot handoff update:
-            - The Multiboot v1 entry forwards the boot magic and information pointer. The kernel validates optional 32-bpp direct-RGB framebuffer metadata but keeps VGA text output active until the pixel renderer is integrated.
+            - The Multiboot v1 entry forwards the boot magic and information pointer and requests 640x480x32. GRUB derives a fallback list from the header; the menu overrides `gfxpayload=640x480x32` after `multiboot` and before `boot` to keep the handoff 32-bpp. The QEMU desktop test selects `-vga std`; the kernel still validates the actual framebuffer metadata and retains its VGA fallback, while About reports the parser's rejection reason when a boot descriptor is unsupported.
 
-            Pixel renderer foundation:
-            - The i386 kernel now includes a freestanding 32-bpp renderer with pitch-aware RGB packing, clipped pixels/rectangles/lines/blits, and bounded 5x7 bitmap text. Host tests cover malformed surfaces, padded rows, clipping, extreme line endpoints, and text.
-            - The VGA desktop is not yet routed through the renderer; the boot framebuffer is not mapped and GRUB graphics mode remains disabled until a safe renderer handoff is validated.
+            Pixel-rendered desktop foundation:
+            - The i386 kernel includes a freestanding 32-bpp renderer and a GUI cell compositor. The existing 80x25 scene is rasterized into centered 8x16 pixel cells with VGA-compatible colors; changed cells are repainted only when their contents change.
+            - The GRUB 640x480x32 mode request is enabled after the GUI binds the validated surface before its first draw. The VGA text fallback remains available when the pixel backend is inactive; QEMU monitor tests inspect the named kernel cell-shadow buffer instead of assuming the legacy text aperture is active. Pixel-native windows, icons, and pointer hit testing remain unfinished.
 
             Validation:
-            - `make check` (including framebuffer descriptor, IPv4/ICMP, keyboard, desktop-input, and GUI host regressions)
+            - `make check` (including framebuffer descriptor, renderer, GUI cell-compositor, pixel-surface GUI integration, IPv4/ICMP, keyboard, desktop-input, and GUI host regressions)
             - `make iso`
             - `make check-iso QEMU=qemu-system-i386`
-            - `make check-start-menu-iso QEMU=qemu-system-i386 QEMU_TIMEOUT=12` (Terminal `help files`/`help ide`, `apps` inventory, Ctrl+Esc, Run rejection/cancellation, Files launch, and Tab switching in the actual guest)
+            - `make check-start-menu-iso QEMU=qemu-system-i386 QEMU_TIMEOUT=12` (active pixel backend, kernel cell shadow, Terminal `help files`/`help ide`, `apps` inventory, Ctrl+Esc, Run rejection/cancellation, Files launch, and Tab switching in the actual guest)
             - `make check-ne2k-iso QEMU=qemu-system-i386`
             - `make check-ne2k-peer-iso QEMU=qemu-system-i386` (guest ARP resolution and IPv4 ICMP echo request/reply through a deterministic QEMU socket peer)
             - `make check-ata-iso QEMU=qemu-system-i386`
