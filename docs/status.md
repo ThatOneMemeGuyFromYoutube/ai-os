@@ -1,3 +1,23 @@
+## 2026-12-02 — Fix About diagnostics being overwritten by shared help text
+
+The merge of PR #55 routed the existing 80×25 desktop cell scene through
+`kernel/gui_video.c` and the validated framebuffer surface. The first
+main-branch CI run stopped in `make check` before kernel/ISO/QEMU stages:
+`test_framebuffer_status_and_vga_fallback_are_reported` expected the raw
+Multiboot format bytes on About row 18, but the shared About keyboard-shortcut
+footer was drawn at the same row afterward and overwrote the diagnostics.
+
+Moved the shared About footer to rows 20–21, leaving row 18 intact for the raw
+bpp/RGB channel report and row 19 available as a visual separator. This is a
+presentation/layout fix, not a relaxation of framebuffer validation. The
+pixel backend remains selected only after the Multiboot descriptor and mapped
+surface pass their existing checks; VGA text output remains the fallback.
+
+The prior CI failure is confirmed from the GitHub Actions job log. The fix is
+submitted on a follow-up branch; rerun the complete host suite and QEMU guest
+interaction test before marking framebuffer activation fully validated or
+publishing a release. No new release is warranted from the failed run.
+
 ## 2026-12-01 — Expose framebuffer rejection details while reopening QEMU integration
 
 The QEMU desktop smoke still reaches About but reports `Framebuffer rejected; VGA text fallback active.` The Multiboot header fields are valid, and GRUB's loader source shows that the header-derived `gfxpayload` fallback list is created while the `multiboot` command loads the kernel. The menu now overrides that list after `multiboot` and before `boot`, loads VBE explicitly, and the QEMU interaction test selects `-vga std`; nevertheless, the current emulator run still does not produce a descriptor accepted by the kernel's strict 32-bpp direct-RGB parser. The exact rejection reason has not yet been observed, so do not assume the mode-selection change solved the issue or weaken the parser speculatively.
