@@ -5,7 +5,7 @@
 /* Request a preferred 640x480x32 linear RGB mode. The five words after
    the checksum reserve the a.out address-field slots (flag 16 is clear);
    graphics fields therefore begin at header offset 32 as Multiboot v1
-   requires. The GUI binds the validated surface before its first draw. */
+   requires. mode_type=1 explicitly requests graphics, not text mode. */
 .long 0x1BADB002
 .long 0x00000007
 .long -(0x1BADB002 + 0x00000007)
@@ -15,8 +15,8 @@
 .long 0
 .long 0
 .long 0
-/* Preferred graphics fields at offsets 32, 36, 40, and 44. */
-.long 0
+/* Graphics mode request: mode_type=1, width=640, height=480, depth=32. */
+.long 1
 .long 640
 .long 480
 .long 32
