@@ -24,7 +24,7 @@ static void make_valid_info(void) {
     boot_info[108] = 32u;
     boot_info[109] = 1u;
     /* The Multiboot v1 color-info union is 4-byte aligned at offset 112. */
-    boot_info[114] = 16u; boot_info[113] = 8u;
+    boot_info[112] = 16u; boot_info[113] = 8u;
     boot_info[114] = 8u;  boot_info[115] = 8u;
     boot_info[116] = 0u;  boot_info[117] = 8u;
 }
