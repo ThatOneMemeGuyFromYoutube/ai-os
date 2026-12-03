@@ -3,7 +3,7 @@
 #include <string.h>
 #include "framebuffer.h"
 
-#define MULTIBOOT_INFO_SIZE 116u
+#define MULTIBOOT_INFO_SIZE 118u
 
 static uint8_t boot_info[MULTIBOOT_INFO_SIZE];
 
@@ -23,9 +23,10 @@ static void make_valid_info(void) {
     write_le32(boot_info + 104u, 768u);
     boot_info[108] = 32u;
     boot_info[109] = 1u;
-    boot_info[110] = 16u; boot_info[111] = 8u;
-    boot_info[112] = 8u;  boot_info[113] = 8u;
-    boot_info[114] = 0u;  boot_info[115] = 8u;
+    /* The Multiboot v1 color-info union is 4-byte aligned at offset 112. */
+    boot_info[114] = 16u; boot_info[113] = 8u;
+    boot_info[114] = 8u;  boot_info[115] = 8u;
+    boot_info[116] = 0u;  boot_info[117] = 8u;
 }
 
 static void expect_status(asteros_framebuffer_status_t expected) {
@@ -57,6 +58,21 @@ static void test_valid_direct_rgb_descriptor(void) {
     assert(framebuffer.byte_length == 4096u * 768u);
     assert(framebuffer.bits_per_pixel == 32u);
     assert(framebuffer.bytes_per_pixel == 4u);
+    assert(framebuffer.red_position == 16u && framebuffer.red_mask_size == 8u);
+    assert(framebuffer.green_position == 8u && framebuffer.green_mask_size == 8u);
+    assert(framebuffer.blue_position == 0u && framebuffer.blue_mask_size == 8u);
+}
+
+static void test_grub_aligned_color_union_layout(void) {
+    asteros_framebuffer_info_t framebuffer;
+    make_valid_info();
+    /* Bytes observed in the QEMU GRUB handoff: two alignment bytes after
+       framebuffer_type, followed by 00/00, 10/08, 08/08 at offset 112. */
+    boot_info[110] = 0u;
+    boot_info[111] = 0u;
+    assert(asteros_framebuffer_parse_multiboot(
+        ASTEROS_MULTIBOOT_BOOTLOADER_MAGIC, boot_info,
+        &framebuffer) == ASTEROS_FRAMEBUFFER_OK);
     assert(framebuffer.red_position == 16u && framebuffer.red_mask_size == 8u);
     assert(framebuffer.green_position == 8u && framebuffer.green_mask_size == 8u);
     assert(framebuffer.blue_position == 0u && framebuffer.blue_mask_size == 8u);
@@ -95,7 +111,7 @@ static void test_unsupported_types_and_pixel_formats(void) {
     expect_status(ASTEROS_FRAMEBUFFER_UNSUPPORTED_BPP);
 
     make_valid_info();
-    boot_info[111] = 0u;
+    boot_info[113] = 0u;
     expect_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
     {
         asteros_framebuffer_info_t framebuffer;
@@ -114,7 +130,7 @@ static void test_unsupported_types_and_pixel_formats(void) {
     expect_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
 
     make_valid_info();
-    boot_info[110] = 28u;
+    boot_info[112] = 28u;
     expect_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
 }
 
@@ -173,6 +189,7 @@ static void test_extent_may_end_exactly_at_four_gib(void) {
 
 int main(void) {
     test_valid_direct_rgb_descriptor();
+    test_grub_aligned_color_union_layout();
     test_boot_magic_and_optional_flag();
     test_unsupported_types_and_pixel_formats();
     test_geometry_and_extent_bounds();
