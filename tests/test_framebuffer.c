@@ -126,7 +126,7 @@ static void test_unsupported_types_and_pixel_formats(void) {
     }
 
     make_valid_info();
-    boot_info[112] = 16u;
+    boot_info[114] = 16u;
     expect_status(ASTEROS_FRAMEBUFFER_INVALID_COLOR_MASKS);
 
     make_valid_info();
