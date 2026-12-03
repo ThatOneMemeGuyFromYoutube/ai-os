@@ -7,7 +7,7 @@ from pathlib import Path
 
 MAGIC = 0x1BADB002
 HEADER_FLAGS = 0x00000007
-PREFERRED_VIDEO = (0, 640, 480, 32)
+PREFERRED_VIDEO = (1, 640, 480, 32)
 
 
 def fail(message: str) -> None:
@@ -21,24 +21,24 @@ def check_grub_payload(path: Path) -> None:
     ]
     payload = "set gfxpayload=640x480x32"
     try:
+        payload_index = lines.index(payload)
+    except ValueError:
+        fail("GRUB config must set gfxpayload=640x480x32")
+    try:
         multiboot_index = lines.index("multiboot /boot/kernel.bin")
     except ValueError:
         fail("GRUB config does not load /boot/kernel.bin with Multiboot v1")
     try:
-        payload_index = lines.index(payload)
-    except ValueError:
-        fail("GRUB config must override gfxpayload=640x480x32 after loading the kernel")
-    try:
         boot_index = lines.index("boot")
     except ValueError:
         fail("GRUB config does not boot the loaded kernel")
-    if not multiboot_index < payload_index < boot_index:
-        fail("GRUB graphics payload must override the Multiboot fallback after load and before boot")
+    if not payload_index < multiboot_index < boot_index:
+        fail("GRUB graphics payload must be selected before loading and booting the kernel")
     if (
-        "insmod all_video" not in lines[:multiboot_index]
-        or "insmod vbe" not in lines[:multiboot_index]
+        "insmod all_video" not in lines[:payload_index]
+        or "insmod vbe" not in lines[:payload_index]
     ):
-        fail("GRUB must load all video drivers and VBE before the Multiboot command")
+        fail("GRUB must load all video drivers and VBE before selecting the payload")
 
 
 def main() -> int:
@@ -65,7 +65,7 @@ def main() -> int:
         fail("unused a.out address-field slots must remain zero")
     video = struct.unpack_from("<4I", image, offset + 32)
     if video != PREFERRED_VIDEO:
-        fail(f"expected preferred video fields {PREFERRED_VIDEO}, got {video}")
+        fail(f"expected preferred graphics fields {PREFERRED_VIDEO}, got {video}")
 
     print("multiboot header and GRUB payload: valid 640x480x32 graphics request")
     return 0
