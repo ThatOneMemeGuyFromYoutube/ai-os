@@ -1,3 +1,51 @@
+## 2026-12-03 — Correct Multiboot direct-RGB union alignment
+
+The December 2 CI and release-build failures were not caused by desktop input
+initialization. Both reached the QEMU GUI smoke and failed because the About
+screen reported raw format bytes `bpp=20 RGB=00/00,10/08,08/08` (hexadecimal).
+The 32-bpp value was correct; the RGB fields were shifted by two bytes.
+
+In the Multiboot v1 information structure, `framebuffer_type` is at byte 109
+and the following color-information union is aligned to a 4-byte boundary at
+byte 112. The parser incorrectly read it at byte 110, treating the two
+alignment bytes as the red position/size. Updated the parser and host fixture
+to use offset 112 and added a regression fixture that reproduces the exact
+alignment bytes observed from GRUB/QEMU. This preserves strict 32-bpp
+direct-RGB validation and the VGA fallback.
+
+The earlier PR #57 diagnosis that moving `gui_init()` after mouse/timer setup
+would resolve this QEMU failure was incorrect: the smoke test explicitly waits
+for an active framebuffer backend before injecting keyboard input. Removed
+that unrelated initialization reorder rather than retaining an unsupported
+fix. PR #57 now carries the parser correction; host tests and a fresh QEMU run
+must pass before merge or release. No release is warranted yet.
+
+## 2026-12-02 — Draw the desktop only after input initialization
+
+The December 2 main-branch CI and release-build runs both built the i386
+kernel and ISO and passed the default QEMU boot check, but failed in
+`check-start-menu-iso`: the first injected `t` key did not launch Terminal.
+The captured guest screen was still the desktop welcome view. Inspection of
+`kernel/kernel.c` found that `gui_init()` drew that screen before
+`mouse_init()`, `timer_init()`, and `keyboard_reset_state()`; the test could
+observe the desktop and send input before the kernel reached its keyboard
+polling loop.
+
+Moved the first GUI draw until after PS/2 mouse setup, PIT initialization, and
+keyboard decoder reset. The framebuffer surface is still selected before
+`gui_init()`, and storage/device status is populated before the first draw.
+This preserves the i386 protected-mode boot path and the keyboard-only fallback
+when the auxiliary mouse controller is unavailable. The fix is on
+`fix/qemu-input-init-order`; a fresh CI run must prove the complete QEMU
+desktop interaction, network, ATA, volume, and AsterBIOS checks before merge or
+release.
+
+This is an OS initialization-order fix, not a GitHub Actions runtime failure.
+The workflows already set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=true`; GitHub's
+current notice says Node 20 was removed from hosted runners on September 23,
+2026, and Node 24 is now the default for JavaScript actions. See
+https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/.
+
 ## 2026-12-02 — Fix About diagnostics being overwritten by shared help text
 
 The merge of PR #55 routed the existing 80×25 desktop cell scene through
