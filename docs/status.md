@@ -1,3 +1,25 @@
+## 2026-12-03 — Correct Multiboot direct-RGB union alignment
+
+The December 2 CI and release-build failures were not caused by desktop input
+initialization. Both reached the QEMU GUI smoke and failed because the About
+screen reported raw format bytes `bpp=20 RGB=00/00,10/08,08/08` (hexadecimal).
+The 32-bpp value was correct; the RGB fields were shifted by two bytes.
+
+In the Multiboot v1 information structure, `framebuffer_type` is at byte 109
+and the following color-information union is aligned to a 4-byte boundary at
+byte 112. The parser incorrectly read it at byte 110, treating the two
+alignment bytes as the red position/size. Updated the parser and host fixture
+to use offset 112 and added a regression fixture that reproduces the exact
+alignment bytes observed from GRUB/QEMU. This preserves strict 32-bpp
+direct-RGB validation and the VGA fallback.
+
+The earlier PR #57 diagnosis that moving `gui_init()` after mouse/timer setup
+would resolve this QEMU failure was incorrect: the smoke test explicitly waits
+for an active framebuffer backend before injecting keyboard input. Removed
+that unrelated initialization reorder rather than retaining an unsupported
+fix. PR #57 now carries the parser correction; host tests and a fresh QEMU run
+must pass before merge or release. No release is warranted yet.
+
 ## 2026-12-02 — Draw the desktop only after input initialization
 
 The December 2 main-branch CI and release-build runs both built the i386
