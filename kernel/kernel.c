@@ -183,17 +183,13 @@ void kmain(uint32_t multiboot_magic, uint32_t multiboot_info_address){
     } else {
         gui_set_framebuffer_status(ASTEROS_GUI_FRAMEBUFFER_REJECTED);
     }
-    /* Finish controller and clock setup before exposing an interactive
-       desktop. gui_init() draws immediately; drawing it earlier lets QEMU
-       monitor-driven input arrive while mouse_init() is still blocking and
-       before the main loop starts polling the keyboard. */
-    mouse_available=mouse_init();
-    timer_init();
-    keyboard_reset_state();
+    gui_init();
     gui_set_ata_disk_present(ata_primary_master.present);
     gui_set_asteros_volume_present(primary_asteros_volume.present);
     gui_set_asteros_block_device_present(primary_asteros_blockdev.present);
-    gui_init();
+    mouse_available=mouse_init();
+    timer_init();
+    keyboard_reset_state();
     for(;;){
         asteros_ne2k_poll_default();
         /* Keep draining auxiliary bytes after a failed init, but only deliver
