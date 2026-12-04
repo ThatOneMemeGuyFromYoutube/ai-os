@@ -1,3 +1,11 @@
+## 2026-12-04 — Exercise IDE editing and RAM-file workflow in QEMU
+
+The active interim priority remains the reopened IDE/storage milestone. Host test_gui already covered F5 diagnostics, Save As, dirty-buffer refusal, and reopening files, but the QEMU guest smoke stopped after shell/launcher checks. That left a gap between host-side event simulation and the actual PS/2 keyboard, boot initialization, framebuffer compositor, and guest editor path.
+
+Extended scripts/qemu-start-menu-smoke.py to open the IDE through the real Start menu, run the seeded source through guest F5, insert an invalid statement and require a line-1 diagnostic, save with Ctrl+S, make a further edit and verify Ctrl+O refuses to discard it, then save and reload through the Open prompt. This deliberately tests the existing volatile RAM filesystem boundary; it does not claim disk persistence or guest code generation.
+
+The change preserves the i386 protected-mode kernel and existing editor, checker, and filesystem APIs. Validation is pending a fresh CI/QEMU run on this branch; do not publish a release until that run passes.
+
 ## 2026-12-03 — Correct Multiboot direct-RGB union alignment
 
 The December 2 CI and release-build failures were not caused by desktop input
