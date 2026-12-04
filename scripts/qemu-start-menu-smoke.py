@@ -319,7 +319,7 @@ def run(args):
                 "saving before reopening", 3.0)
             send_key(monitor, "ctrl-o")
             wait_for_screen(monitor, screen_path, process,
-                lambda rows: "Open TinyLang file" in rows[9],
+                lambda rows: "Open:" in rows[19],
                 "IDE open prompt", 3.0)
             send_key(monitor, "ret")
             wait_for_screen(monitor, screen_path, process,
