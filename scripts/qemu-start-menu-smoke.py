@@ -279,6 +279,54 @@ def run(args):
                 lambda rows: "Programs" in rows[4],
                 "taskbar-style application switching with Tab", 3.0,
             )
+
+            # Exercise the guest IDE rather than relying only on host-side GUI
+            # event tests. The editor starts with the seeded HELLO.TL source.
+            send_key(monitor, "ctrl-esc")
+            for _ in range(3):
+                send_key(monitor, "down", 80)
+            send_key(monitor, "ret")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "TinyLang source editor" in rows[5],
+                "launch of the TinyLang IDE", 3.0)
+            send_key(monitor, "f5")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "Syntax/labels OK" in rows[18],
+                "guest-side TinyLang validation", 3.0)
+
+            # Insert an invalid statement at the initial source cursor. F5
+            # must report the line and highlight it instead of claiming a build.
+            send_text(monitor, "bad")
+            send_key(monitor, "f5")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "Line 1: Unknown or malformed statement" in rows[18],
+                "guest IDE source-line diagnostic", 3.0)
+
+            # Save the edited source, make another edit, and prove that Open
+            # refuses to discard it. Save again, then reopen the same file.
+            send_key(monitor, "ctrl-s")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "Saved in RAM" in rows[18],
+                "IDE save to the RAM filesystem", 3.0)
+            send_key(monitor, "x")
+            send_key(monitor, "ctrl-o")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "Unsaved edits" in rows[18],
+                "IDE dirty-buffer protection", 3.0)
+            send_key(monitor, "ctrl-s")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "Saved in RAM" in rows[18],
+                "saving before reopening", 3.0)
+            send_key(monitor, "ctrl-o")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "Open TinyLang file" in rows[9],
+                "IDE open prompt", 3.0)
+            send_key(monitor, "ret")
+            wait_for_screen(monitor, screen_path, process,
+                lambda rows: "Loaded from volatile RAM" in rows[18],
+                "IDE file reload", 3.0)
+            print("qemu IDE smoke: F5 diagnostics, RAM save/open, and dirty-buffer protection passed")
+
             print("qemu desktop smoke: shell help/catalog, Start, Run rejection/cancel, Files launch, and Tab switching passed")
         finally:
             if monitor is not None:
