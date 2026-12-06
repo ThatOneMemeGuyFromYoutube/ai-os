@@ -179,7 +179,7 @@ static void test_bitmap_text_and_bounded_cursor(void) {
     memset(text_pixels, 0xA5, sizeof text_pixels);
     count = asteros_renderer_draw_text(&renderer, -2, 0, "a?", 2u, 0x01020304u);
     assert(count == 2u);
-    assert(text_pixels[0] != 0xA5u);
+    assert(text_pixels[2u * 32u] != 0xA5u); /* clipped lowercase 'a', source column 2 */
     assert(asteros_renderer_draw_text(&renderer, 0, 0, "ignored", 0u,
                                       0xFFFFFFFFu) == 0u);
     assert(asteros_renderer_draw_text(&renderer, 0, 0, 0, 2u,
