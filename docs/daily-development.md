@@ -32,8 +32,9 @@ changed 80×25 cells into centered 8×16 pixel cells on surfaces at least 640×4
 Keep pitch and byte-length checks at the surface boundary, clip every drawing
 operation, and keep bitmap source memory separate from the destination. Line
 endpoints are signed 16-bit values so clipping arithmetic stays bounded without
-64-bit division helpers on the i386 link. Pixel-native windows, icons, and
-framebuffer-coordinate mouse hit testing remain separate follow-up work.
+64-bit division helpers on the i386 link. Distinct lowercase 5×7 glyphs now render independently of uppercase; keep the glyph
+bit orientation covered by host tests when extending the font. Pixel-native windows,
+icons, and framebuffer-coordinate mouse hit testing remain separate follow-up work.
 
 ## Optional firmware build toolchain
 
