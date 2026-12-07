@@ -26,17 +26,17 @@ static void test_draw(void){
  for(i=WIDTH*4u;i<PITCH;i++)assert(pixels[(HEIGHT-1u)*PITCH+i]==0xA5u);
 }
 static void test_hits(void){
- assert(asteros_gui_chrome_hit_test(10,380,-1)==ASTEROS_GUI_CHROME_HIT_START);
- assert(asteros_gui_chrome_hit_test(110,380,-1)==0);
- assert(asteros_gui_chrome_hit_test(185,380,-1)==1);
- assert(asteros_gui_chrome_hit_test(250,380,-1)==2);
- assert(asteros_gui_chrome_hit_test(330,380,-1)==3);
- assert(asteros_gui_chrome_hit_test(390,380,-1)==4);
- assert(asteros_gui_chrome_hit_test(460,380,-1)==5);
- assert(asteros_gui_chrome_hit_test(620,52,5)==ASTEROS_GUI_CHROME_HIT_CLOSE);
- assert(asteros_gui_chrome_hit_test(620,52,-1)==ASTEROS_GUI_CHROME_HIT_NONE);
- assert(asteros_gui_chrome_hit_test(200,200,5)==ASTEROS_GUI_CHROME_HIT_NONE);
- assert(asteros_gui_chrome_hit_test(-1,380,-1)==ASTEROS_GUI_CHROME_HIT_NONE);
+ assert(asteros_gui_chrome_hit_test(10,380,-1,0u)==ASTEROS_GUI_CHROME_HIT_START);
+ assert(asteros_gui_chrome_hit_test(110,380,-1,0u)==0);
+ assert(asteros_gui_chrome_hit_test(185,380,-1,0u)==1);
+ assert(asteros_gui_chrome_hit_test(250,380,-1,0u)==2);
+ assert(asteros_gui_chrome_hit_test(330,380,-1,0u)==3);
+ assert(asteros_gui_chrome_hit_test(390,380,-1,0u)==4);
+ assert(asteros_gui_chrome_hit_test(460,380,-1,0u)==5);
+ assert(asteros_gui_chrome_hit_test(620,52,5,0u)==ASTEROS_GUI_CHROME_HIT_CLOSE);
+ assert(asteros_gui_chrome_hit_test(620,52,-1,0u)==ASTEROS_GUI_CHROME_HIT_NONE);
+ assert(asteros_gui_chrome_hit_test(200,200,5,0u)==ASTEROS_GUI_CHROME_HIT_NONE);
+ assert(asteros_gui_chrome_hit_test(-1,380,-1,0u)==ASTEROS_GUI_CHROME_HIT_NONE);
 }
 
 static void test_desktop_icons_draw_only_when_desktop_is_visible(void){
