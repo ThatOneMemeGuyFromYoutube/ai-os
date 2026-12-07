@@ -8,6 +8,7 @@
 #include "tinylang_check.h"
 #include "app_catalog.h"
 #include "gui_video.h"
+#include "gui_chrome.h"
 #ifdef ASTEROS_GUI_TEST
 volatile uint16_t asteros_gui_test_vga[80u * 25u];
 #define VGA asteros_gui_test_vga
@@ -111,8 +112,13 @@ static void gui_present(void){
         for(index=0;index<WIDTH*HEIGHT;index++)hardware_vga[index]=VGA[index];
     }
 #endif
-    if(gui_video_active)
+    if(gui_video_active) {
         (void)asteros_gui_video_present(&gui_video,VGA);
+        asteros_gui_chrome_draw(&gui_video.renderer,gui_video.origin_x,
+            gui_video.origin_y,active_app,
+            active_app>=0&&active_app<ASTEROS_APP_COUNT
+                ? items[(uint8_t)active_app] : "AsterOS Desktop");
+    }
 }
 static uint16_t cursor_index(void){
     return (uint16_t)(mouse_y / 4) * WIDTH + (uint16_t)(mouse_x / 4);
@@ -1058,6 +1064,12 @@ void gui_handle_mouse(int8_t dx,int8_t dy,uint8_t buttons){
     cell_x=(uint8_t)(mouse_x/4);
     cell_y=(uint8_t)(mouse_y/4);
     target=asteros_desktop_hit_test(active_app,cell_x,cell_y);
+    if(gui_video_active) {
+        int8_t pixel_target=asteros_gui_chrome_hit_test(
+            (int16_t)(mouse_x*2),(int16_t)(mouse_y*4),active_app);
+        if(pixel_target==ASTEROS_GUI_CHROME_HIT_START)target=ASTEROS_HIT_START;
+        else if(pixel_target!=ASTEROS_GUI_CHROME_HIT_NONE)target=pixel_target;
+    }
     right_edge=(uint8_t)((pressed&2u)&&!(previous_buttons&2u));
     if(run_dialog_open){
         previous_buttons=pressed;

@@ -30,7 +30,9 @@ cell-shadow buffer for QEMU monitor tests and copies it to `0xB8000` only when
 the pixel backend is inactive. Neither module allocates a full-screen back
 buffer or maps physical memory itself.
 
-The project may grow a GUI, but the GUI is a client of the same service/process model rather than a replacement for it.
+`kernel/gui_chrome.c` is the first pixel-native presentation layer above that adapter. It paints the active window frame/titlebar/close button and taskbar buttons directly into the validated renderer surface, and resolves those controls using viewport pixel coordinates. The existing app interiors, desktop icons, menus, and pointer sprite still originate in the 80×25 cell scene; the chrome module deliberately does not own application state, map framebuffer memory, allocate a back buffer, or replace the VGA fallback. This establishes the renderer/window boundary for the next stages: pixel-native client surfaces, event routing, window geometry, and repaint/invalidation.
+
+The project GUI remains a client of the same service/process model rather than a replacement for it.
 
 ## Current networking boundary
 
