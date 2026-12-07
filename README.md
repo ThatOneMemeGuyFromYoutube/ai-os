@@ -9,7 +9,7 @@ A small 32-bit x86 operating-system project inspired by the architecture and use
 - **Beginner friendly:** predictable commands, tiny source examples, readable C, and one-command build/run targets.
 - **Programs are first-class:** the repository includes TinyLang, a deliberately small compiler that can create flat `.COM`-style 32-bit program images.
 - **Self-hosting path:** TinyLang's output format is simple enough to be emitted by a future native AsterOS compiler without changing the kernel/CCP boundary.
-- **Graphical desktop:** the existing 80×25 desktop/app layout is now rasterized into a validated 32-bit RGB framebuffer when available, with a retained VGA text fallback and keyboard-first controls. Pixel-native window chrome, icons, and framebuffer-coordinate pointer handling remain planned.
+- **Graphical desktop:** the existing 80×25 desktop/app layout is now rasterized into a validated 32-bit RGB framebuffer when available, with a retained VGA text fallback and keyboard-first controls. Pixel-native window chrome and five desktop icon tiles are implemented; application interiors, menus, dialogs, and framebuffer-coordinate pointer rendering remain in progress.
 
 ## AI development and project ownership
 

@@ -60,7 +60,7 @@ jobs:
 
             Pixel-rendered desktop foundation:
             - The i386 kernel includes a freestanding 32-bpp renderer and a GUI cell compositor. The existing 80x25 scene is rasterized into centered 8x16 pixel cells with VGA-compatible colors; changed cells are repainted only when their contents change.
-            - The GRUB 640x480x32 mode request is enabled after the GUI binds the validated surface before its first draw. The VGA text fallback remains available when the pixel backend is inactive; QEMU monitor tests inspect the named kernel cell-shadow buffer instead of assuming the legacy text aperture is active. Pixel-native windows, icons, and pointer hit testing remain unfinished.
+            - The GRUB 640x480x32 mode request is enabled after the GUI binds the validated surface before its first draw. The VGA text fallback remains available when the pixel backend is inactive; QEMU monitor tests inspect the named kernel cell-shadow buffer instead of assuming the legacy text aperture is active. Pixel-native window chrome and five original desktop icon tiles are now implemented with framebuffer-pixel hit testing. Application interiors, menus, dialogs, and the pointer remain character-cell based; multi-window composition and move/resize are still unfinished.
 
             Validation:
             - `make check` (including framebuffer descriptor, renderer, GUI cell-compositor, pixel-surface GUI integration, IPv4/ICMP, keyboard, desktop-input, and GUI host regressions)
