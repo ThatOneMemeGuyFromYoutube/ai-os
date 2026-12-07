@@ -117,7 +117,8 @@ static void gui_present(void){
         asteros_gui_chrome_draw(&gui_video.renderer,gui_video.origin_x,
             gui_video.origin_y,active_app,
             active_app>=0&&active_app<ASTEROS_APP_COUNT
-                ? items[(uint8_t)active_app] : "AsterOS Desktop");
+                ? items[(uint8_t)active_app] : "AsterOS Desktop",
+            (uint8_t)(active_app<0&&!start_menu_open&&!run_dialog_open&&!context_menu_open));
     }
 }
 static uint16_t cursor_index(void){
@@ -1066,7 +1067,8 @@ void gui_handle_mouse(int8_t dx,int8_t dy,uint8_t buttons){
     target=asteros_desktop_hit_test(active_app,cell_x,cell_y);
     if(gui_video_active) {
         int8_t pixel_target=asteros_gui_chrome_hit_test(
-            (int16_t)(mouse_x*2),(int16_t)(mouse_y*4),active_app);
+            (int16_t)(mouse_x*2),(int16_t)(mouse_y*4),active_app,
+            (uint8_t)(active_app<0&&!start_menu_open&&!run_dialog_open&&!context_menu_open));
         if(pixel_target==ASTEROS_GUI_CHROME_HIT_START)target=ASTEROS_HIT_START;
         else if(pixel_target!=ASTEROS_GUI_CHROME_HIT_NONE)target=pixel_target;
     }

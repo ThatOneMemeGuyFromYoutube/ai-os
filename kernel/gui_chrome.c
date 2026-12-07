@@ -13,13 +13,81 @@ static void button(asteros_renderer_t *r,int32_t x,int32_t y,uint32_t w,const ch
  panel(r,x,y,w,24u,face,rgb(r,245u,248u,252u),rgb(r,73u,88u,108u));
  if(label)(void)asteros_renderer_draw_text(r,x+7,y+8,label,12u,rgb(r,20u,31u,48u));
 }
-void asteros_gui_chrome_draw(asteros_renderer_t *r,uint16_t ox,uint16_t oy,int8_t active,const char *title){
+
+static void desktop_icon(asteros_renderer_t *r,int32_t x,int32_t y,
+                         uint8_t kind,const char *label) {
+ uint32_t ink=rgb(r,239u,246u,255u);
+ uint32_t blue=rgb(r,58u,139u,211u);
+ uint32_t pale=rgb(r,219u,231u,243u);
+ uint32_t gold=rgb(r,244u,190u,65u);
+ uint32_t dark=rgb(r,28u,43u,61u);
+ uint32_t accent=rgb(r,75u,190u,160u);
+ panel(r,x,y,64u,80u,rgb(r,49u,70u,94u),
+       rgb(r,106u,133u,160u),rgb(r,22u,35u,51u));
+ if(kind==0u) {
+  asteros_renderer_fill_rect(r,x+13,y+11,38u,27u,dark);
+  asteros_renderer_fill_rect(r,x+16,y+14,32u,20u,blue);
+  asteros_renderer_fill_rect(r,x+19,y+17,12u,2u,pale);
+  asteros_renderer_fill_rect(r,x+19,y+22,22u,2u,pale);
+  asteros_renderer_fill_rect(r,x+29,y+38,7u,5u,pale);
+  asteros_renderer_fill_rect(r,x+23,y+43,19u,3u,pale);
+ } else if(kind==1u) {
+  asteros_renderer_fill_rect(r,x+12,y+17,19u,7u,gold);
+  asteros_renderer_fill_rect(r,x+11,y+22,42u,25u,gold);
+  asteros_renderer_fill_rect(r,x+14,y+25,36u,17u,
+                             rgb(r,255u,218u,112u));
+  asteros_renderer_fill_rect(r,x+17,y+29,25u,2u,
+                             rgb(r,196u,133u,39u));
+ } else if(kind==2u) {
+  asteros_renderer_fill_rect(r,x+12,y+12,18u,17u,blue);
+  asteros_renderer_fill_rect(r,x+34,y+12,18u,17u,
+                             rgb(r,91u,177u,119u));
+  asteros_renderer_fill_rect(r,x+12,y+33,18u,17u,
+                             rgb(r,194u,113u,72u));
+  asteros_renderer_fill_rect(r,x+34,y+33,18u,17u,
+                             rgb(r,151u,126u,203u));
+  asteros_renderer_fill_rect(r,x+15,y+16,12u,2u,pale);
+  asteros_renderer_fill_rect(r,x+37,y+16,12u,2u,pale);
+  asteros_renderer_fill_rect(r,x+15,y+37,12u,2u,pale);
+  asteros_renderer_fill_rect(r,x+37,y+37,12u,2u,pale);
+ } else if(kind==3u) {
+  asteros_renderer_fill_rect(r,x+18,y+18,28u,29u,pale);
+  asteros_renderer_fill_rect(r,x+15,y+14,34u,5u,
+                             rgb(r,164u,181u,198u));
+  asteros_renderer_fill_rect(r,x+22,y+23,3u,19u,
+                             rgb(r,137u,157u,178u));
+  asteros_renderer_fill_rect(r,x+30,y+23,3u,19u,
+                             rgb(r,137u,157u,178u));
+  asteros_renderer_fill_rect(r,x+38,y+23,3u,19u,
+                             rgb(r,137u,157u,178u));
+  asteros_renderer_fill_rect(r,x+26,y+10,12u,3u,accent);
+ } else {
+  asteros_renderer_fill_rect(r,x+18,y+10,29u,40u,pale);
+  asteros_renderer_fill_rect(r,x+23,y+17,18u,3u,blue);
+  asteros_renderer_fill_rect(r,x+23,y+25,18u,2u,
+                             rgb(r,118u,139u,160u));
+  asteros_renderer_fill_rect(r,x+23,y+31,14u,2u,
+                             rgb(r,118u,139u,160u));
+  asteros_renderer_fill_rect(r,x+23,y+39,5u,3u,accent);
+  asteros_renderer_fill_rect(r,x+34,y+39,7u,3u,accent);
+ }
+ if(label)(void)asteros_renderer_draw_text(r,x+5,y+64,label,9u,ink);
+}
+static void desktop_icons(asteros_renderer_t *r,int32_t x,int32_t y) {
+ static const char *const labels[5]={"Computer","Documents","Programs","Recycle","IDE"};
+ static const int16_t positions[5]={184,264,344,424,504};
+ uint8_t i;
+ for(i=0u;i<5u;i++)desktop_icon(r,x+positions[i],y+104,i,labels[i]);
+}
+
+void asteros_gui_chrome_draw(asteros_renderer_t *r,uint16_t ox,uint16_t oy,int8_t active,const char *title,uint8_t show_icons){
  static const char *const labels[6]={"Terminal","Files","Programs","About","Settings","IDE"};
  static const int16_t positions[6]={96,176,232,312,368,448};
  static const uint16_t widths[6]={64u,48u,72u,48u,72u,48u};
  uint32_t navy,edge,title_color,white,i; int32_t x=ox,y=oy;
  if(!r||!r->pixels||!title||r->width<(uint32_t)ox+DESKTOP_WIDTH||r->height<(uint32_t)oy+DESKTOP_HEIGHT)return;
  navy=rgb(r,24u,39u,62u); edge=rgb(r,89u,111u,139u); title_color=rgb(r,42u,91u,151u); white=rgb(r,255u,255u,255u);
+ if(show_icons&&active<0)desktop_icons(r,x,y);
  if(active>=0&&active<6){
   asteros_renderer_fill_rect(r,x+WINDOW_X,y+WINDOW_Y,WINDOW_WIDTH,TITLE_HEIGHT,title_color);
   asteros_renderer_fill_rect(r,x+WINDOW_X,y+WINDOW_Y,WINDOW_WIDTH,2u,white);
@@ -35,7 +103,14 @@ void asteros_gui_chrome_draw(asteros_renderer_t *r,uint16_t ox,uint16_t oy,int8_
  for(i=0u;i<6u;i++)button(r,x+positions[i],y+TASKBAR_Y+4,widths[i],labels[i],(uint8_t)(active==(int8_t)i));
  (void)asteros_renderer_draw_text(r,x+536,y+TASKBAR_Y+12,"ASTEROS",8u,rgb(r,219u,231u,245u));
 }
-int8_t asteros_gui_chrome_hit_test(int16_t x,int16_t y,int8_t active){
+int8_t asteros_gui_chrome_hit_test(int16_t x,int16_t y,int8_t active,uint8_t show_icons){
+ if(show_icons&&active<0&&y>=104&&y<184){
+  if(x>=184&&x<248)return 1;
+  if(x>=264&&x<328)return 1;
+  if(x>=344&&x<408)return 2;
+  if(x>=424&&x<488)return 1;
+  if(x>=504&&x<568)return 5;
+ }
  if(active>=0&&active<6&&x>=608&&x<632&&y>=44&&y<68)return ASTEROS_GUI_CHROME_HIT_CLOSE;
  if(y>=368&&y<400){
   if(x>=8&&x<80)return ASTEROS_GUI_CHROME_HIT_START;

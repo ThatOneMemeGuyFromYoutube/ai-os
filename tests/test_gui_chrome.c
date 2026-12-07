@@ -18,7 +18,7 @@ static void test_draw(void){
  asteros_framebuffer_info_t info=make_info();asteros_renderer_t renderer;uint32_t i;
  for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
  assert(asteros_renderer_init(&renderer,&info,pixels)==ASTEROS_RENDERER_OK);
- asteros_gui_chrome_draw(&renderer,0u,0u,5,"IDE");
+ asteros_gui_chrome_draw(&renderer,0u,0u,5,"IDE",0u);
  assert(pixel(170u,35u)!=0xA5A5A5A5u);
  assert(pixel(170u,90u)==0xA5A5A5A5u);
  assert(pixel(10u,370u)!=0xA5A5A5A5u);
@@ -38,4 +38,29 @@ static void test_hits(void){
  assert(asteros_gui_chrome_hit_test(200,200,5)==ASTEROS_GUI_CHROME_HIT_NONE);
  assert(asteros_gui_chrome_hit_test(-1,380,-1)==ASTEROS_GUI_CHROME_HIT_NONE);
 }
-int main(void){test_draw();test_hits();puts("pixel-native GUI chrome tests passed");return 0;}
+
+static void test_desktop_icons_draw_only_when_desktop_is_visible(void){
+ asteros_framebuffer_info_t info=make_info();asteros_renderer_t renderer;uint32_t i;
+ for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
+ assert(asteros_renderer_init(&renderer,&info,pixels)==ASTEROS_RENDERER_OK);
+ asteros_gui_chrome_draw(&renderer,0u,0u,-1,"AsterOS Desktop",1u);
+ assert(pixel(190u,115u)!=0xA5A5A5A5u);
+ assert(pixel(200u,150u)!=0xA5A5A5A5u);
+ assert(pixel(250u,120u)==0xA5A5A5A5u);
+ for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
+ asteros_gui_chrome_draw(&renderer,0u,0u,-1,"AsterOS Desktop",0u);
+ assert(pixel(190u,115u)==0xA5A5A5A5u);
+}
+static void test_desktop_icon_pixel_hit_testing(void){
+ assert(asteros_gui_chrome_hit_test(216,140,-1,1u)==1);
+ assert(asteros_gui_chrome_hit_test(296,140,-1,1u)==1);
+ assert(asteros_gui_chrome_hit_test(376,140,-1,1u)==2);
+ assert(asteros_gui_chrome_hit_test(456,140,-1,1u)==1);
+ assert(asteros_gui_chrome_hit_test(536,140,-1,1u)==5);
+ assert(asteros_gui_chrome_hit_test(183,140,-1,1u)==ASTEROS_GUI_CHROME_HIT_NONE);
+ assert(asteros_gui_chrome_hit_test(216,184,-1,1u)==ASTEROS_GUI_CHROME_HIT_NONE);
+ assert(asteros_gui_chrome_hit_test(216,140,0,1u)==ASTEROS_GUI_CHROME_HIT_NONE);
+ assert(asteros_gui_chrome_hit_test(216,140,-1,0u)==ASTEROS_GUI_CHROME_HIT_NONE);
+}
+
+int main(void){test_draw();test_hits();test_desktop_icons_draw_only_when_desktop_is_visible();test_desktop_icon_pixel_hit_testing();puts("pixel-native GUI chrome tests passed");return 0;}

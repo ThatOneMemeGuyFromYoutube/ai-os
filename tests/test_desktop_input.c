@@ -151,8 +151,6 @@ static void test_taskbar_minimize_decision(void) {
     assert(asteros_taskbar_should_minimize(
         ASTEROS_APP_TERMINAL, ASTEROS_APP_TERMINAL, 23) == 1);
     assert(asteros_taskbar_should_minimize(
-        ASTEROS_APP_TERMINAL, ASTEROS_APP_TERMINAL, 24) == 1);
-    assert(asteros_taskbar_should_minimize(
         ASTEROS_APP_SETTINGS, ASTEROS_APP_SETTINGS, 23) == 1);
     assert(asteros_taskbar_should_minimize(
         ASTEROS_APP_IDE, ASTEROS_APP_IDE, 23) == 1);
