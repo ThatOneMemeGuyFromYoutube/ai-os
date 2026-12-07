@@ -19,6 +19,7 @@ typedef struct {
     uint8_t no_device;
     uint8_t stuck_busy;
     uint8_t device_error;
+    uint8_t hold_drq_after_data;
     uint16_t identify[256];
     uint16_t read_words[256];
     uint16_t written_words[256];
@@ -43,7 +44,8 @@ static uint16_t fake_in16(void *context, uint16_t port) {
     } else if (fake->command == 0x20u) {
         value = fake->read_words[fake->data_index++];
     }
-    if (fake->data_index == 256u) fake->status = 0x50u;
+    if (fake->data_index == 256u)
+        fake->status = fake->hold_drq_after_data ? 0x58u : 0x50u;
     return value;
 }
 
@@ -76,7 +78,8 @@ static void fake_out16(void *context, uint16_t port, uint16_t value) {
     assert(port == ATA_BASE);
     assert(fake->write_index < 256u);
     fake->written_words[fake->write_index++] = value;
-    if (fake->write_index == 256u) fake->status = 0x50u;
+    if (fake->write_index == 256u)
+        fake->status = fake->hold_drq_after_data ? 0x58u : 0x50u;
 }
 
 static const asteros_ata_io_t fake_io_template = {
@@ -178,6 +181,21 @@ static void test_sector_read_and_bounds(void) {
            ASTEROS_ATA_INVALID_ARGUMENT);
 }
 
+static void test_data_request_must_clear_before_success(void) {
+    fake_ata_t fake;
+    asteros_ata_io_t io;
+    asteros_ata_device_t device;
+    uint8_t sector[ASTEROS_ATA_SECTOR_SIZE];
+
+    probe_ok(&fake, &io, &device);
+    fake.hold_drq_after_data = 1u;
+    assert(asteros_ata_pio_read(&device, 1u, sector) == ASTEROS_ATA_TIMEOUT);
+
+    probe_ok(&fake, &io, &device);
+    fake.hold_drq_after_data = 1u;
+    assert(asteros_ata_pio_write(&device, 1u, sector) == ASTEROS_ATA_TIMEOUT);
+}
+
 static void test_sector_write_and_flush(void) {
     fake_ata_t fake;
     asteros_ata_io_t io;
@@ -200,6 +218,7 @@ static void test_sector_write_and_flush(void) {
 int main(void) {
     test_probe_and_rejections();
     test_sector_read_and_bounds();
+    test_data_request_must_clear_before_success();
     test_sector_write_and_flush();
     puts("ata-pio: tests passed");
     return 0;
