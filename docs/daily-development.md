@@ -39,3 +39,13 @@ icons, and framebuffer-coordinate mouse hit testing remain separate follow-up wo
 ## Optional firmware build toolchain
 
 AsterBIOS is a host-built real-mode firmware project, not part of the i386 kernel cross-build. Repository CI exports `CC=i686-linux-gnu-gcc` and `LD=i686-linux-gnu-ld` for AsterOS. The AsterBIOS build script must explicitly select host `gcc`/`ld` (overridable with `ASTERBIOS_CC`/`ASTERBIOS_LD`) so SeaBIOS's compiler/linker capability probe does not try to link host objects with the i386 kernel cross-linker. Keep these toolchains separate; do not relax upstream SeaBIOS's linker checks.
+
+
+## Pixel-native GUI increment
+
+The framebuffer cell adapter remains the compatibility path for existing application content. The separate `kernel/gui_chrome.c` module now draws the active window's titlebar/frame/close button and desktop taskbar directly through the freestanding renderer after the cell pass. Its hit-test accepts coordinates relative to the centered 640x400 desktop viewport; `gui.c` converts the polled PS/2 pointer to that coordinate space (2 framebuffer pixels per horizontal input unit, 4 per vertical unit) and gives native chrome controls priority over legacy cell hit testing. Keep this module independent of device I/O and app state. Host regression tests verify rendered RGB pixels, pitch padding, close-button gating, and all taskbar app targets. Remaining work is pixel-native app content, menus/icons/pointer, move/resize, and multi-window composition; do not mark the graphical desktop milestone complete.
+
+
+## Pixel desktop icon increment
+
+The native chrome renderer now draws five original pixel-art desktop tiles (Computer, Documents, Programs, Recycle, IDE) in the unobscured desktop scene. Tile visibility is explicitly gated by the GUI's Start/Run/context-menu state so overlays are not painted over. Pixel hit-testing maps Computer/Documents/Recycle to the existing Files app, Programs to Programs, and IDE to IDE; no new app state or filesystem semantics are introduced. Host tests cover tile pixels, all five hit targets, boundary behavior, and overlay visibility. App interiors, menus, dialogs, and the pointer remain on the cell compositor.
