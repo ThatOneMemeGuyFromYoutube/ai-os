@@ -64,6 +64,23 @@ static asteros_ata_status_t wait_data_request(
     return ASTEROS_ATA_TIMEOUT;
 }
 
+/* After transferring all 256 words, completion requires both BSY and
+   DRQ to clear. BSY alone is insufficient: returning while DRQ remains set
+   can let the next command overwrite an unfinished device transaction. */
+static asteros_ata_status_t wait_command_complete(
+    const asteros_ata_device_t *device) {
+    uint32_t attempt;
+    for (attempt = 0; attempt < ASTEROS_ATA_PIO_POLL_LIMIT; attempt++) {
+        uint8_t status = read_status(device);
+        if (status == 0u || status == 0xFFu) return ASTEROS_ATA_NO_DEVICE;
+        if (status & ATA_STATUS_BUSY) continue;
+        if (status & (ATA_STATUS_ERR | ATA_STATUS_DEVICE_FAULT))
+            return ASTEROS_ATA_DEVICE_ERROR;
+        if (!(status & ATA_STATUS_DRQ)) return ASTEROS_ATA_OK;
+    }
+    return ASTEROS_ATA_TIMEOUT;
+}
+
 static void select_drive(const asteros_ata_device_t *device,
                          uint8_t lba_high_nibble) {
     uint8_t value = (uint8_t)(0xE0u | (device->drive << 4) |
@@ -184,7 +201,7 @@ asteros_ata_status_t asteros_ata_pio_read(
         sector[index * 2u] = (uint8_t)word;
         sector[index * 2u + 1u] = (uint8_t)(word >> 8);
     }
-    return wait_not_busy(device);
+    return wait_command_complete(device);
 }
 
 asteros_ata_status_t asteros_ata_pio_write(
@@ -199,14 +216,14 @@ asteros_ata_status_t asteros_ata_pio_write(
                         ((uint16_t)sector[index * 2u + 1u] << 8);
         device->io->out16(device->io->context, device->io_base, word);
     }
-    status = wait_not_busy(device);
+    status = wait_command_complete(device);
     if (status != ASTEROS_ATA_OK) return status;
 
     device->io->out8(device->io->context,
         (uint16_t)(device->io_base + ATA_REG_STATUS_COMMAND),
         ATA_COMMAND_CACHE_FLUSH);
     io_delay(device);
-    return wait_not_busy(device);
+    return wait_command_complete(device);
 }
 
 const char *asteros_ata_status_message(asteros_ata_status_t status) {
