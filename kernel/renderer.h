@@ -63,8 +63,8 @@ uint8_t asteros_renderer_blit(asteros_renderer_t *renderer,
                               uint32_t source_pitch,
                               uint32_t source_length);
 
-/* Uppercase 5x7 ASCII glyphs use a one-pixel horizontal gap. Lowercase maps
-   to uppercase; unsupported bytes render as '?'. Text length is bounded. */
+/* 5x7 ASCII glyphs use a one-pixel horizontal gap. Lowercase letters have
+   distinct glyphs; unsupported bytes render as '?'. Text length is bounded. */
 uint16_t asteros_renderer_draw_text(asteros_renderer_t *renderer,
                                     int32_t x, int32_t y,
                                     const char *text, uint16_t max_chars,

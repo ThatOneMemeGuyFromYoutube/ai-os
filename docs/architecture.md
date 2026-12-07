@@ -20,10 +20,11 @@ Before `gui_init()` performs its first draw, `kernel/kernel.c` binds the validat
 `kernel/renderer.c` is an allocation-free drawing core over a caller-owned,
 already mapped 32-bpp direct-RGB surface. It honors pitch and channel layout,
 and provides clipped pixels, rectangles, lines, same-format bitmap blits, and
-compact 5×7 text. `kernel/gui_video.c` adapts the existing 80×25 character-cell
+compact 5×7 ASCII text with distinct lowercase glyphs. `kernel/gui_video.c` adapts the existing 80×25 character-cell
 scene to that core using centered 8×16 pixel cells, VGA-compatible foreground /
 background colors, and a previous-cell snapshot so unchanged cells are not
-repainted. The current font maps lowercase to uppercase. The GUI still composes
+repainted. Uppercase and lowercase now have separate bitmap glyphs, improving readable shell
+labels without changing the 8×16 cell geometry. The GUI still composes
 text cells rather than pixel-native windows and icons. The kernel keeps a named
 cell-shadow buffer for QEMU monitor tests and copies it to `0xB8000` only when
 the pixel backend is inactive. Neither module allocates a full-screen back

@@ -179,11 +179,58 @@ static void test_bitmap_text_and_bounded_cursor(void) {
     memset(text_pixels, 0xA5, sizeof text_pixels);
     count = asteros_renderer_draw_text(&renderer, -2, 0, "a?", 2u, 0x01020304u);
     assert(count == 2u);
-    assert(text_pixels[0] != 0xA5u);
+    assert(text_pixels[2u * 32u] != 0xA5u); /* clipped lowercase 'a', source column 2 */
     assert(asteros_renderer_draw_text(&renderer, 0, 0, "ignored", 0u,
                                       0xFFFFFFFFu) == 0u);
     assert(asteros_renderer_draw_text(&renderer, 0, 0, 0, 2u,
                                       0xFFFFFFFFu) == 0u);
+}
+
+static void test_lowercase_glyphs_are_distinct_and_bounded(void) {
+    uint8_t text_pixels[12u * 8u * 4u];
+    uint32_t lower_lit = 0u;
+    uint32_t upper_lit = 0u;
+    uint32_t x;
+    uint32_t y;
+    reset_surface();
+    info.width = 12u;
+    info.height = 8u;
+    info.pitch = 48u;
+    info.byte_length = sizeof text_pixels;
+    memset(text_pixels, 0, sizeof text_pixels);
+    assert(asteros_renderer_init(&renderer, &info, text_pixels) == ASTEROS_RENDERER_OK);
+    assert(asteros_renderer_draw_text(&renderer, 0, 0, "a", 1u,
+                                      0xFFFFFFFFu) == 1u);
+    for (y = 0u; y < 7u; y++)
+        for (x = 0u; x < 5u; x++) {
+            uint32_t offset = y * 48u + x * 4u;
+            uint32_t pixel = (uint32_t)text_pixels[offset] |
+                ((uint32_t)text_pixels[offset + 1u] << 8) |
+                ((uint32_t)text_pixels[offset + 2u] << 16) |
+                ((uint32_t)text_pixels[offset + 3u] << 24);
+            if (pixel == 0xFFFFFFFFu) lower_lit++;
+        }
+    assert(lower_lit > 0u);
+    assert(text_pixels[5u * 48u] == 0xFFu); /* lowercase a has a descender-free top gap */
+    memset(text_pixels, 0, sizeof text_pixels);
+    assert(asteros_renderer_draw_text(&renderer, 0, 0, "A", 1u,
+                                      0xFFFFFFFFu) == 1u);
+    for (y = 0u; y < 7u; y++)
+        for (x = 0u; x < 5u; x++) {
+            uint32_t offset = y * 48u + x * 4u;
+            uint32_t pixel = (uint32_t)text_pixels[offset] |
+                ((uint32_t)text_pixels[offset + 1u] << 8) |
+                ((uint32_t)text_pixels[offset + 2u] << 16) |
+                ((uint32_t)text_pixels[offset + 3u] << 24);
+            if (pixel == 0xFFFFFFFFu) upper_lit++;
+        }
+    assert(upper_lit > 0u);
+    assert(lower_lit != upper_lit);
+    memset(text_pixels, 0, sizeof text_pixels);
+    assert(asteros_renderer_draw_text(&renderer, 0, 0, "az", 1u,
+                                      0xFFFFFFFFu) == 1u);
+    assert(asteros_renderer_draw_text(&renderer, 0, 0, "az", 2u,
+                                      0xFFFFFFFFu) == 2u);
 }
 
 int main(void) {
@@ -194,6 +241,7 @@ int main(void) {
     test_line_clipping_extreme_endpoint_grid();
     test_blit_clipping_padded_rows_and_validation();
     test_bitmap_text_and_bounded_cursor();
+    test_lowercase_glyphs_are_distinct_and_bounded();
     assert(strcmp(asteros_renderer_status_message(ASTEROS_RENDERER_OK),
                   "Renderer surface ready") == 0);
     puts("renderer: clipped 32-bpp drawing primitives passed");
