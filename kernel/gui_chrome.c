@@ -4,7 +4,7 @@ static uint32_t rgb(asteros_renderer_t *r,uint8_t red,uint8_t green,uint8_t blue
 static void panel(asteros_renderer_t *r,int32_t x,int32_t y,uint32_t w,uint32_t h,uint32_t face,uint32_t light,uint32_t dark){
  asteros_renderer_fill_rect(r,x,y,w,h,face);
  asteros_renderer_fill_rect(r,x,y,w,2u,light);
- asteros_renderer_fill_rect(r,x,y+(int32_t)h-2,w,2u,dark);
+ asteros_renderer_fill_rect(r,x,y,w,2u,dark);
  asteros_renderer_fill_rect(r,x,y,2u,h,light);
  asteros_renderer_fill_rect(r,x+(int32_t)w-2,y,2u,h,dark);
 }

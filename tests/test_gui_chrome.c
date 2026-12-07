@@ -20,7 +20,7 @@ static void test_draw(void){
  assert(asteros_renderer_init(&renderer,&info,pixels)==ASTEROS_RENDERER_OK);
  asteros_gui_chrome_draw(&renderer,0u,0u,5,"IDE");
  assert(pixel(170u,35u)!=0xA5A5A5A5u);
- assert(pixel(170u,90u)==0xA5A5A5A5u);
+ assert(pixel(170u,60u)==0xA5A5A5A5u);
  assert(pixel(10u,370u)!=0xA5A5A5A5u);
  assert(pixel(639u,399u)!=0xA5A5A5A5u);
  for(i=WIDTH*4u;i<PITCH;i++)assert(pixels[(HEIGHT-1u)*PITCH+i]==0xA5u);

@@ -94,7 +94,7 @@ uint8_t asteros_app_close_discards_terminal_state(int8_t active_app) {
 
 uint8_t asteros_taskbar_should_minimize(int8_t active_app, int8_t requested_app,
                                         uint8_t y) {
-    return (uint8_t)(y == 23u &&
+    return (uint8_t)((y == 23u || y == 24u) &&
                      active_app >= ASTEROS_APP_TERMINAL &&
                      active_app < ASTEROS_APP_COUNT &&
                      requested_app == active_app);
