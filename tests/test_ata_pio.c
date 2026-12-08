@@ -145,6 +145,13 @@ static void test_probe_and_rejections(void) {
     assert(asteros_ata_pio_probe(&device, &io, ATA_BASE, ATA_CONTROL, 0) ==
            ASTEROS_ATA_TIMEOUT);
 
+    /* IDENTIFY must finish its data phase before probe advertises a disk. */
+    fake_init(&fake, &io);
+    fake.hold_drq_after_data = 1u;
+    assert(asteros_ata_pio_probe(&device, &io, ATA_BASE, ATA_CONTROL, 0) ==
+           ASTEROS_ATA_TIMEOUT);
+    assert(!device.present);
+
     fake_init(&fake, &io);
     fake.device_error = 1;
     assert(asteros_ata_pio_probe(&device, &io, ATA_BASE, ATA_CONTROL, 0) ==
