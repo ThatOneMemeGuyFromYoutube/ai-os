@@ -169,6 +169,13 @@ asteros_ata_status_t asteros_ata_pio_probe(
     for (index = 0; index < 256u; index++)
         identify[index] = io->in16(io->context, io_base);
 
+    /* IDENTIFY is a data-in command too: do not publish the device as
+       present until the device has dropped DRQ after the final word. */
+    {
+        asteros_ata_status_t result = wait_command_complete(device);
+        if (result != ASTEROS_ATA_OK) return result;
+    }
+
     if (!(identify[ATA_IDENTIFY_LBA] & 0x0200u))
         return ASTEROS_ATA_UNSUPPORTED;
 
