@@ -39,6 +39,15 @@ static void test_create_replace_and_read(void) {
     assert(asteros_fs_read("hello.tl", buffer, sizeof buffer, &length) == ASTEROS_FS_OK);
     assert(length == sizeof second - 1u);
     assert(memcmp(buffer, second, length) == 0);
+
+    /* Replacing a longer source with a shorter one must retain only the new
+       logical contents; a zero-length replacement is a valid empty file. */
+    assert(asteros_fs_write("HELLO.TL", (const uint8_t *)"x", 1u) == ASTEROS_FS_OK);
+    assert(asteros_fs_read("HELLO.TL", buffer, sizeof buffer, &length) == ASTEROS_FS_OK);
+    assert(length == 1u && buffer[0] == 'x');
+    assert(asteros_fs_write("HELLO.TL", 0, 0u) == ASTEROS_FS_OK);
+    assert(asteros_fs_read("HELLO.TL", buffer, sizeof buffer, &length) == ASTEROS_FS_OK);
+    assert(length == 0u);
 }
 
 static void test_read_failures_are_non_destructive(void) {
@@ -97,6 +106,9 @@ static void test_empty_files_stat_and_delete(void) {
     assert(length == 0);
     assert(asteros_fs_delete("EMPTY") == ASTEROS_FS_OK);
     assert(asteros_fs_delete("EMPTY") == ASTEROS_FS_NOT_FOUND);
+    assert(asteros_fs_write("REUSED", (const uint8_t *)"fresh", 5u) == ASTEROS_FS_OK);
+    assert(asteros_fs_read("REUSED", &byte, 0u, &length) == ASTEROS_FS_BUFFER_TOO_SMALL);
+    assert(length == 5u);
     assert(asteros_fs_count() == 0);
 }
 
