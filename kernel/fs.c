@@ -9,6 +9,16 @@ typedef struct {
 
 static asteros_fs_file_t files[ASTEROS_FS_MAX_FILES];
 
+static void clear_file(asteros_fs_file_t *file) {
+    uint16_t index;
+    file->used = 0u;
+    for (index = 0; index <= ASTEROS_FS_NAME_MAX; index++)
+        file->name[index] = '\\0';
+    file->length = 0u;
+    for (index = 0; index < ASTEROS_FS_FILE_MAX; index++)
+        file->data[index] = 0u;
+}
+
 static char ascii_upper(char value) {
     if (value >= 'a' && value <= 'z')
         return (char)(value - ('a' - 'A'));
@@ -104,7 +114,11 @@ asteros_fs_status_t asteros_fs_write(const char *name,
     }
     if (slot < 0) return ASTEROS_FS_NO_SPACE;
 
-    /* All failure conditions have been checked before mutating the slot. */
+    /* All failure conditions have been checked before mutating the slot.
+       Clear the old payload first so shorter replacements cannot leave stale
+       source bytes beyond the new logical end of the file. */
+    for (data_index = 0; data_index < ASTEROS_FS_FILE_MAX; data_index++)
+        files[(uint8_t)slot].data[data_index] = 0u;
     for (data_index = 0; data_index < length; data_index++)
         files[(uint8_t)slot].data[data_index] = data[data_index];
     for (index = 0; index <= ASTEROS_FS_NAME_MAX; index++)
