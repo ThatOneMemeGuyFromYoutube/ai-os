@@ -13,7 +13,7 @@ static void clear_file(asteros_fs_file_t *file) {
     uint16_t index;
     file->used = 0u;
     for (index = 0; index <= ASTEROS_FS_NAME_MAX; index++)
-        file->name[index] = '\\0';
+        file->name[index] = '\0';
     file->length = 0u;
     for (index = 0; index < ASTEROS_FS_FILE_MAX; index++)
         file->data[index] = 0u;
@@ -83,11 +83,8 @@ asteros_fs_status_t asteros_fs_normalize_name(
 
 void asteros_fs_init(void) {
     uint8_t index;
-    for (index = 0; index < ASTEROS_FS_MAX_FILES; index++) {
-        files[index].used = 0;
-        files[index].name[0] = '\0';
-        files[index].length = 0;
-    }
+    for (index = 0; index < ASTEROS_FS_MAX_FILES; index++)
+        clear_file(&files[index]);
 }
 
 asteros_fs_status_t asteros_fs_write(const char *name,
