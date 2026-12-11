@@ -48,7 +48,7 @@
 
     <section class="notes">
       <h2>About this demo</h2>
-      <p>The browser build downloads v86's generated browser runtime and default BIOS assets, builds the optional AsterBIOS ROM and corresponding source archive, and builds a fresh AsterOS ISO from this repository. v86 provides an x86 PC environment directly in the browser.</p>
+      <p>The browser build downloads v86's generated browser runtime and default BIOS assets, builds the optional AsterBIOS ROM and corresponding source archive, builds a fresh AsterOS ISO, and creates a separate 16 MiB AsterOS volume image. The ISO boots the guest while the writable IDE hard disk is attached as its primary-master drive. The disk starts with an MBR and a validated ASTEROS1 volume descriptor; it is not preformatted with a filesystem, and current guest files remain RAM-only until disk-backed filesystem support is implemented. v86 provides an x86 PC environment directly in the browser.</p>
       <p>Third-party licensing details are documented in <a href="third-party.html">Third-party notices</a>.</p>
     </section>
   </main>
