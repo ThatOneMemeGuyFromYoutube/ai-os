@@ -157,9 +157,9 @@ asteros_fs_status_t asteros_fs_delete(const char *name) {
     if (status != ASTEROS_FS_OK) return status;
     slot = find_file(normalized);
     if (slot < 0) return ASTEROS_FS_NOT_FOUND;
-    files[(uint8_t)slot].used = 0;
-    files[(uint8_t)slot].name[0] = '\0';
-    files[(uint8_t)slot].length = 0;
+    /* Reuse the same complete scrub as initialization. Clearing only the
+       visible metadata would leave deleted source bytes in the free slot. */
+    clear_file(&files[(uint8_t)slot]);
     return ASTEROS_FS_OK;
 }
 
