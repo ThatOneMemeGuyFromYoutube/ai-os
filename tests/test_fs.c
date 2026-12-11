@@ -106,9 +106,16 @@ static void test_empty_files_stat_and_delete(void) {
     assert(length == 0);
     assert(asteros_fs_delete("EMPTY") == ASTEROS_FS_OK);
     assert(asteros_fs_delete("EMPTY") == ASTEROS_FS_NOT_FOUND);
+    assert(asteros_fs_count() == 0);
+    /* A deleted slot is reusable and the replacement is the only visible
+       file; this also guards the metadata transition around full-slot scrub. */
     assert(asteros_fs_write("REUSED", (const uint8_t *)"fresh", 5u) == ASTEROS_FS_OK);
     assert(asteros_fs_read("REUSED", &byte, 0u, &length) == ASTEROS_FS_BUFFER_TOO_SMALL);
     assert(length == 5u);
+    assert(asteros_fs_count() == 1);
+    assert(asteros_fs_stat(0, &info) == ASTEROS_FS_OK);
+    assert(strcmp(info.name, "REUSED") == 0);
+    assert(asteros_fs_delete("REUSED") == ASTEROS_FS_OK);
     assert(asteros_fs_count() == 0);
 }
 
