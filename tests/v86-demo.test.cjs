@@ -9,6 +9,7 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const demoSource = fs.readFileSync(path.join(root, "docs", "v86-demo.js"), "utf8");
 const demoCss = fs.readFileSync(path.join(root, "docs", "v86-demo.css"), "utf8");
+const pagesWorkflow = fs.readFileSync(path.join(root, ".github", "workflows", "pages.yml"), "utf8");
 
 class ElementStub {
   constructor(id, parentNode = null, isCanvas = false) {
@@ -104,6 +105,8 @@ test("uses the current v86 screen API and configures the selected NIC", () => {
   assert.equal(options.bios.url, "v86/seabios.bin", "SeaBIOS remains the default firmware");
   assert.equal(options.autostart, true);
   assert.equal(options.cdrom.url, "ai-os.iso");
+  assert.equal(options.hda.url, "asteros-drive.img");
+  assert.equal(options.hda.async, true);
   assert.equal(elements.pause.disabled, true, "controls stay disabled until v86 is ready");
   instances[0].emit("emulator-ready");
   instances[0].emit("emulator-started");
@@ -169,6 +172,7 @@ test("reset recreates v86 with the newly selected network device", async () => {
   assert.deepEqual(instances[0].calls, ["stop", "destroy"]);
   assert.equal(instances[1].options.net_device.type, "virtio");
   assert.equal(instances[1].options.bios.url, "v86/asterbios.bin");
+  assert.equal(instances[1].options.hda.url, "asteros-drive.img");
   assert.equal(instances[1].options.screen.container, elements.screen_container);
 });
 
@@ -229,4 +233,10 @@ test("toolbar Capture mouse enables guest input before acquiring pointer lock", 
   assert.deepEqual(emulator.calls, [["mouse_set_enabled", true], "lock_mouse"]);
   assert.equal(documentStub.pointerLockElement, documentStub.body);
   assert.equal(elements.mouse.textContent, "Release mouse");
+});
+
+
+test("Pages build creates and publishes the AsterOS browser hard-disk image", () => {
+  assert.ok(pagesWorkflow.includes("scripts/create-volume-image.py --output site/asteros-drive.img --size-mib 16"));
+  assert.ok(pagesWorkflow.includes("test -s site/asteros-drive.img"));
 });
