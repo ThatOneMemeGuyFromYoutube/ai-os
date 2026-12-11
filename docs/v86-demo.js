@@ -128,6 +128,9 @@
       bios: { url: firmwareType === "asterbios" ? "v86/asterbios.bin" : "v86/seabios.bin" },
       vga_bios: { url: "v86/vgabios.bin" },
       cdrom: { url: "ai-os.iso" },
+      // Keep the boot ISO separate from the writable primary-master IDE disk.
+      // The image contains a validated AsterOS volume descriptor, not a filesystem.
+      hda: { url: "asteros-drive.img", async: true },
       autostart: true
     };
     if (networkType) options.net_device = { type: networkType };
