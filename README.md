@@ -35,7 +35,7 @@ The desktop includes an experimental **IDE** application (launch with **I**, **6
 
 ## Browser demo
 
-AsterOS now has a browser demo powered by [v86](https://github.com/copy/v86), an x86 emulator that runs in the browser. The GitHub Pages deployment builds a fresh AsterOS ISO, bundles the v86 browser assets, and publishes an interactive emulator with Pause, Reset, and Fullscreen controls.
+AsterOS now has a browser demo powered by [v86](https://github.com/copy/v86), an x86 emulator that runs in the browser. The GitHub Pages deployment builds a fresh AsterOS ISO, creates a separate 16 MiB writable IDE hard-disk image with an MBR and validated `ASTEROS1` volume descriptor, bundles the v86 browser assets, and publishes an interactive emulator with Pause, Reset, and Fullscreen controls. v86 attaches `asteros-drive.img` as the primary-master IDE disk while the ISO remains the boot medium. The image is intentionally an empty volume descriptor rather than a formatted filesystem: the guest can discover the drive through its existing ATA/volume probe, but IDE files remain RAM-only until disk-backed filesystem mounting is implemented.
 
 After GitHub Pages is enabled for the repository, the demo is available at:
 
