@@ -9,7 +9,7 @@ The current filesystem service is a small, kernel-internal RAM filesystem. It pr
 - Filenames use an 8.3-style form: one to eight base characters and an optional one-to-three-character extension.
 - Names are canonicalized to uppercase. Accepted characters are letters, digits, underscore, and hyphen; path separators, directories, and multiple dots are rejected.
 - File contents are volatile and are discarded on reboot.
-- Replacing a file clears its entire old payload before copying the new contents; deleting a file and reinitializing the filesystem clear the full slot (name, length, and data), not only its visible metadata. This prevents stale source bytes from remaining in freed or shortened file slots.
+- Replacing a file clears its entire old payload before copying the new contents; deleting a file uses the same full-slot scrub as initialization (name, length, and all data bytes), not only its visible metadata. This prevents stale source bytes from remaining in freed or shortened file slots.
 
 ## Read-only AsterOS volume discovery
 
