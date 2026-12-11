@@ -54,6 +54,7 @@ jobs:
       - name: Prepare Pages site
         run: |
           mkdir -p site/v86
+          python3 scripts/create-volume-image.py --output site/asteros-drive.img --size-mib 16
           cp docs/index.html docs/v86-demo.js docs/v86-demo.css docs/third-party.html site/
           cp build/ai-os.iso site/ai-os.iso
           cp build/firmware/asterbios.bin site/v86/asterbios.bin
@@ -79,6 +80,7 @@ jobs:
           test -s site/v86/asterbios-build.patch
           test -s site/v86/vgabios.bin
           test -s site/ai-os.iso
+          test -s site/asteros-drive.img
           touch site/.nojekyll
 
       - name: Configure GitHub Pages
