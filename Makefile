@@ -142,6 +142,9 @@ build/test-volume: kernel/volume.c kernel/volume.h tests/test_volume.c | build
 check-volume: build/test-volume
 	./build/test-volume
 
+check-volume-image:
+	$(PYTHON) tests/test_create_volume_image.py
+
 build/test-blockdev: kernel/blockdev.c kernel/blockdev.h kernel/volume.h tests/test_blockdev.c | build
 	$(HOSTCC) $(HOSTCFLAGS) -Ikernel kernel/blockdev.c tests/test_blockdev.c -o $@
 
@@ -413,7 +416,7 @@ check-volume-iso: iso scripts/create-volume-image.py
 	$(PYTHON) scripts/create-volume-image.py --output build/asteros-volume-test.img
 	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -drive file=build/asteros-volume-test.img,format=raw,if=ide,index=0 -cdrom build/ai-os.iso -boot order=d -display none -serial stdio -no-reboot -no-shutdown
 
-check: check-toolchain check-framebuffer check-renderer check-gui-video check-gui-chrome check-keyboard check-editor check-tinylang-check check-app-catalog check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-ata-pio check-volume check-blockdev check-examples check-listings check-compile check-inspect check-source
+check: check-toolchain check-framebuffer check-renderer check-gui-video check-gui-chrome check-keyboard check-editor check-tinylang-check check-app-catalog check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-ata-pio check-volume check-volume-image check-blockdev check-examples check-listings check-compile check-inspect check-source
 	PYTHONPATH=toolchain $(PYTHON) toolchain/test_tinylang.py
 	$(MAKE) check-artifacts
 
@@ -431,4 +434,4 @@ run-iso: build/ai-os.iso
 clean:
 	rm -rf build
 
-.PHONY: all check check-artifacts check-framebuffer check-renderer check-gui-video check-gui-chrome asterbios run-asterbios-iso check-iso check-start-menu-iso check-ne2k-iso check-ne2k-peer-iso check-asterbios-iso check-ata-iso check-volume-iso check-ata-pio check-volume check-blockdev check-app-catalog check-keyboard check-editor check-tinylang-check check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-toolchain check-examples check-listings check-compile check-inspect examples listings compile inspect check-source clean iso package-release program run run-iso test
+.PHONY: all check check-artifacts check-framebuffer check-renderer check-gui-video check-gui-chrome asterbios run-asterbios-iso check-iso check-start-menu-iso check-ne2k-iso check-ne2k-peer-iso check-asterbios-iso check-ata-iso check-volume-iso check-ata-pio check-volume check-volume-image check-blockdev check-app-catalog check-keyboard check-editor check-tinylang-check check-gui check-fs check-ide-file check-terminal check-desktop-input check-ps2-wait check-net check-arp check-ipv4 check-icmp check-pci check-ne2k check-toolchain check-examples check-listings check-compile check-inspect examples listings compile inspect check-source clean iso package-release program run run-iso test
