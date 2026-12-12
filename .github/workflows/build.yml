@@ -33,6 +33,7 @@ jobs:
         run: |
           node --check docs/v86-demo.js
           node --test tests/v86-demo.test.cjs
+          python3 tests/test_create_volume_image.py
 
       - name: Install cross compiler, GRUB, ISO tools, and QEMU
         run: |
