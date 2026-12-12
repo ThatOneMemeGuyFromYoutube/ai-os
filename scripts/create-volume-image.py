@@ -4,7 +4,6 @@
 This creates only the MBR partition entry and read-only volume descriptor.
 It does not create a filesystem or imply that the guest can persist files.
 """
-
 import argparse
 from pathlib import Path
 import struct
@@ -15,12 +14,17 @@ PARTITION_TYPE = 0x7F
 PARTITION_START = 2048
 VOLUME_MAGIC = b"ASTEROS1"
 VOLUME_HEADER_SIZE = 36
+# Match the guest ATA PIO driver's 28-bit LBA addressing ceiling.
+LBA28_SECTOR_LIMIT = 0x10000000
+LBA28_MAX_MIB = LBA28_SECTOR_LIMIT * SECTOR_SIZE // (1024 * 1024)
 
 
 def build_image(output: Path, size_mib: int) -> None:
     if size_mib < 2:
         raise ValueError("image must be at least 2 MiB")
     total_sectors = size_mib * 1024 * 1024 // SECTOR_SIZE
+    if total_sectors > LBA28_SECTOR_LIMIT:
+        raise ValueError(f"image exceeds the ATA LBA28 limit ({LBA28_MAX_MIB} MiB)")
     partition_sectors = total_sectors - PARTITION_START
     if partition_sectors < 2:
         raise ValueError("image is too small for the reserved AsterOS volume")
@@ -34,19 +38,8 @@ def build_image(output: Path, size_mib: int) -> None:
 
     header = bytearray(SECTOR_SIZE)
     header[:8] = VOLUME_MAGIC
-    struct.pack_into(
-        "<HHHHIIII",
-        header,
-        8,
-        1,
-        VOLUME_HEADER_SIZE,
-        SECTOR_SIZE,
-        0,
-        PARTITION_START,
-        partition_sectors,
-        1,
-        0,
-    )
+    struct.pack_into("<HHHHIIII", header, 8, 1, VOLUME_HEADER_SIZE,
+                     SECTOR_SIZE, 0, PARTITION_START, partition_sectors, 1, 0)
     struct.pack_into("<I", header, 32, zlib.crc32(header[:32]) & 0xFFFFFFFF)
 
     with output.open("xb") as image:
