@@ -35,7 +35,7 @@ The desktop includes an experimental **IDE** application (launch with **I**, **6
 
 ## Browser demo
 
-AsterOS now has a browser demo powered by [v86](https://github.com/copy/v86), an x86 emulator that runs in the browser. The GitHub Pages deployment builds a fresh AsterOS ISO, creates a separate 16 MiB writable IDE hard-disk image with an MBR and validated `ASTEROS1` volume descriptor, bundles the v86 browser assets, and publishes an interactive emulator with Pause, Reset, and Fullscreen controls. v86 attaches `asteros-drive.img` as the primary-master IDE disk while the ISO remains the boot medium. The image is intentionally an empty volume descriptor rather than a formatted filesystem: the guest can discover the drive through its existing ATA/volume probe, but IDE files remain RAM-only until disk-backed filesystem mounting is implemented.
+AsterOS now has a browser demo powered by [v86](https://github.com/copy/v86), an x86 emulator that runs in the browser. The GitHub Pages deployment builds a fresh AsterOS ISO, creates a separate 16 MiB writable IDE hard-disk image with an MBR and validated `ASTEROS1` volume descriptor (the generator enforces the guest ATA LBA28 limit and has host regression tests), bundles the v86 browser assets, and publishes an interactive emulator with Pause, Reset, and Fullscreen controls. v86 attaches `asteros-drive.img` as the primary-master IDE disk while the ISO remains the boot medium. The image is intentionally an empty volume descriptor rather than a formatted filesystem: the guest can discover the drive through its existing ATA/volume probe, but IDE files remain RAM-only until disk-backed filesystem mounting is implemented.
 
 After GitHub Pages is enabled for the repository, the demo is available at:
 
@@ -152,5 +152,7 @@ The schedule has been reset on **October 8, 2026** to recover the development ti
   - [x] Add direct QEMU desktop interaction coverage for Start-menu opening, Run cancellation, app launch, and taskbar switching; inspect the kernel cell-shadow buffer through the QEMU monitor.
 - [ ] **December 14–27 — Windows-98-inspired subsystem, phase II:** integrate real program/filesystem paths where available, round out user-facing utilities, and add cross-subsystem validation. Keep the work incremental rather than building a disconnected mock subsystem.
 - [ ] **December 28–31 — Integration and stabilization:** review remaining milestone gaps, run i386 builds/tests/ISO/QEMU smoke tests, resolve regressions, refresh project status, and publish a verified release.
+
+The volume-image generator now rejects capacities beyond the guest ATA LBA28 address ceiling. `make check-volume-image` verifies MBR/descriptor geometry, CRC and reserved bytes, minimum size, oversized-image rejection, and refusal to overwrite an existing drive; both build and Pages workflows run these checks before packaging. The generated image remains a descriptor-only volume, not a mounted filesystem.
 
 The active window always takes priority. If source inspection uncovers a real dependency, a more efficient implementation method, or updated GitHub Actions requirements, adjust the future schedule and add a concise engineering note when useful. Continue to improve the OS itself rather than allowing CI maintenance or documentation-only work to displace the planned feature work.
