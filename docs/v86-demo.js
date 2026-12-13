@@ -50,7 +50,7 @@
     var canOperate = emulatorReady && !transitioning && !failed;
     pauseButton.disabled = !canOperate;
     pauseButton.textContent = running ? "Pause" : "Resume";
-    resetButton.disabled = !emulator || transitioning;
+    resetButton.disabled = transitioning || (!emulator && !failed);
     fullscreenButton.disabled = !emulatorReady || transitioning;
     if (mouseButton) mouseButton.disabled = !canOperate;
     if (networkDevice) networkDevice.disabled = !emulatorReady || transitioning;
@@ -143,7 +143,9 @@
 
     try {
       emulator = new V86Constructor(options);
+      var instance = emulator;
       emulator.add_listener("emulator-ready", function () {
+        if (emulator !== instance) return;
         emulatorReady = true;
         failed = false;
         updateControls();
@@ -151,16 +153,19 @@
         setStatus(running ? runningMessage() : "AsterOS emulator ready");
       });
       emulator.add_listener("emulator-started", function () {
+        if (emulator !== instance) return;
         running = true;
         updateControls();
         if (emulatorReady && !transitioning && !failed) setStatus(runningMessage());
       });
       emulator.add_listener("emulator-stopped", function () {
+        if (emulator !== instance) return;
         running = false;
         updateControls();
         if (emulatorReady && !transitioning && !failed) setStatus("AsterOS paused");
       });
       emulator.add_listener("download-error", function (event) {
+        if (emulator !== instance) return;
         failed = true;
         updateControls();
         var fileName = event && event.file_name ? event.file_name : "a required emulator asset";
@@ -200,7 +205,15 @@
   }
 
   async function resetEmulator() {
-    if (!emulator || transitioning) return;
+    if (transitioning) return;
+    // A constructor/runtime failure leaves no instance to destroy. Keep Reset
+    // available so a transient script or browser initialization error can retry.
+    if (!emulator) {
+      if (!failed) return;
+      failed = false;
+      boot();
+      return;
+    }
     var previousEmulator = emulator;
     transitioning = true;
     updateControls();
