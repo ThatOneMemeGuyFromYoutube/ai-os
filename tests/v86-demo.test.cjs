@@ -160,6 +160,8 @@ test("constructor failures leave Reset available for a clean retry", async () =>
 
   assert.equal(instances.length, 1);
   assert.match(elements.status.textContent, /Booting AsterOS/);
+  assert.equal(elements.reset.disabled, true, "controls remain gated until the replacement is ready");
+  instances[0].emit("emulator-ready");
   assert.equal(elements.reset.disabled, false);
 });
 
