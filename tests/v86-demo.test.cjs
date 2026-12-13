@@ -38,7 +38,7 @@ class ElementStub {
   querySelector(selector) { return selector === "canvas" ? this.canvas : null; }
 }
 
-function createDemo({ api = "modern", firmwareControl = true } = {}) {
+function createDemo({ api = "modern", firmwareControl = true, constructorError = null } = {}) {
   const ids = ["screen_container", "status", "pause", "reset", "fullscreen", "mouse", "network_device"];
   if (firmwareControl) ids.push("firmware_device");
   const elements = Object.fromEntries(ids.map((id) => [id, new ElementStub(id)]));
@@ -58,6 +58,11 @@ function createDemo({ api = "modern", firmwareControl = true } = {}) {
   const instances = [];
   class MockV86 {
     constructor(options) {
+      if (constructorError) {
+        const message = constructorError;
+        constructorError = null;
+        throw new Error(message);
+      }
       this.options = options;
       this.listeners = Object.create(null);
       this.calls = [];
@@ -144,6 +149,20 @@ test("surfaces v86 asset download failures and allows a reset retry", () => {
   assert.equal(elements.reset.disabled, false);
 });
 
+test("constructor failures leave Reset available for a clean retry", async () => {
+  const { elements, instances } = createDemo({ constructorError: "temporary runtime failure" });
+  assert.equal(instances.length, 0);
+  assert.match(elements.status.textContent, /temporary runtime failure/);
+  assert.equal(elements.reset.disabled, false);
+
+  elements.reset.dispatch("click");
+  await tick();
+
+  assert.equal(instances.length, 1);
+  assert.match(elements.status.textContent, /Booting AsterOS/);
+  assert.equal(elements.reset.disabled, false);
+});
+
 test("pause and resume wait for asynchronous v86 state changes", async () => {
   const { elements, instances } = createDemo();
   const emulator = instances[0];
@@ -174,6 +193,27 @@ test("reset recreates v86 with the newly selected network device", async () => {
   assert.equal(instances[1].options.bios.url, "v86/asterbios.bin");
   assert.equal(instances[1].options.hda.url, "asteros-drive.img");
   assert.equal(instances[1].options.screen.container, elements.screen_container);
+});
+
+test("events from a destroyed emulator cannot corrupt the replacement instance", async () => {
+  const { elements, instances } = createDemo();
+  const oldEmulator = instances[0];
+  oldEmulator.emit("emulator-ready");
+  elements.reset.dispatch("click");
+  await tick();
+  await tick();
+
+  assert.equal(instances.length, 2);
+  const replacement = instances[1];
+  oldEmulator.emit("download-error", { file_name: "stale-old-v86.wasm" });
+  oldEmulator.emit("emulator-started");
+
+  assert.doesNotMatch(elements.status.textContent, /stale-old-v86/);
+  assert.match(elements.status.textContent, /Booting AsterOS/);
+  assert.equal(elements.pause.disabled, true);
+  replacement.emit("emulator-ready");
+  replacement.emit("emulator-started");
+  assert.match(elements.status.textContent, /AsterOS is running/);
 });
 
 test("canvas presentation stays within the demo viewport without distorting aspect ratio", () => {
