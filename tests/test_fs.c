@@ -101,6 +101,15 @@ static void test_empty_files_stat_and_delete(void) {
     assert(strcmp(info.name, "EMPTY") == 0);
     assert(info.length == 0);
     assert(asteros_fs_stat(1, &info) == ASTEROS_FS_NOT_FOUND);
+    /* A failed lookup clears stale metadata instead of exposing the prior
+       successful entry to a caller that reuses its stat structure. */
+    assert(info.name[0] == '\0');
+    assert(info.length == 0u);
+    strcpy(info.name, "STALE");
+    info.length = 77u;
+    assert(asteros_fs_stat(ASTEROS_FS_MAX_FILES, &info) == ASTEROS_FS_NOT_FOUND);
+    assert(info.name[0] == '\0');
+    assert(info.length == 0u);
     assert(asteros_fs_stat(0, 0) == ASTEROS_FS_INVALID_ARGUMENT);
     assert(asteros_fs_read("EMPTY", &byte, 0, &length) == ASTEROS_FS_OK);
     assert(length == 0);
