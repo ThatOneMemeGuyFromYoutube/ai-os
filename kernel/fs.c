@@ -176,6 +176,12 @@ asteros_fs_status_t asteros_fs_stat(uint8_t index, asteros_fs_info_t *info) {
     uint8_t found = 0;
 
     if (!info) return ASTEROS_FS_INVALID_ARGUMENT;
+    /* Enumeration failures must not leave a previous directory entry in the
+       caller's structure. This is especially important for UI code that
+       reuses one stat buffer while walking a changing RAM directory. */
+    for (slot = 0; slot <= ASTEROS_FS_NAME_MAX; slot++)
+        info->name[slot] = '\0';
+    info->length = 0u;
     for (slot = 0; slot < ASTEROS_FS_MAX_FILES; slot++) {
         if (!files[slot].used) continue;
         if (found++ != index) continue;
