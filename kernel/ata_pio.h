@@ -40,7 +40,8 @@ asteros_ata_status_t asteros_ata_pio_probe(
     uint16_t io_base, uint16_t control_base, uint8_t drive);
 
 /* Transfer exactly one 512-byte LBA28 sector. No DMA or IRQ path is used.
-   Writes issue and wait for CACHE FLUSH before reporting success. */
+   Failed reads zero the caller's sector buffer so partial/stale data cannot be
+   mistaken for a valid block. Writes wait for CACHE FLUSH before success. */
 asteros_ata_status_t asteros_ata_pio_read(
     const asteros_ata_device_t *device, uint32_t lba, uint8_t *sector);
 asteros_ata_status_t asteros_ata_pio_write(
