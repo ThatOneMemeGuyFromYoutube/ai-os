@@ -200,15 +200,32 @@ asteros_ata_status_t asteros_ata_pio_read(
     const asteros_ata_device_t *device, uint32_t lba, uint8_t *sector) {
     asteros_ata_status_t status = validate_transfer(device, lba, sector);
     uint16_t index;
-    if (status != ASTEROS_ATA_OK) return status;
+    if (status != ASTEROS_ATA_OK) {
+        if (sector) {
+            for (index = 0; index < ASTEROS_ATA_SECTOR_SIZE; index++)
+                sector[index] = 0u;
+        }
+        return status;
+    }
     status = begin_sector(device, lba, ATA_COMMAND_READ);
-    if (status != ASTEROS_ATA_OK) return status;
+    if (status != ASTEROS_ATA_OK) {
+        for (index = 0; index < ASTEROS_ATA_SECTOR_SIZE; index++)
+            sector[index] = 0u;
+        return status;
+    }
     for (index = 0; index < 256u; index++) {
         uint16_t word = device->io->in16(device->io->context, device->io_base);
         sector[index * 2u] = (uint8_t)word;
         sector[index * 2u + 1u] = (uint8_t)(word >> 8);
     }
-    return wait_command_complete(device);
+    status = wait_command_complete(device);
+    if (status != ASTEROS_ATA_OK) {
+        /* A timeout after data-in may mean the sector was only partially
+           transferred. Never expose that mixture as a usable disk block. */
+        for (index = 0; index < ASTEROS_ATA_SECTOR_SIZE; index++)
+            sector[index] = 0u;
+    }
+    return status;
 }
 
 asteros_ata_status_t asteros_ata_pio_write(
