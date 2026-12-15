@@ -154,6 +154,7 @@ The schedule has been reset on **October 8, 2026** to recover the development ti
   - [x] Add direct QEMU desktop interaction coverage for Start-menu opening, Run cancellation, app launch, and taskbar switching; inspect the kernel cell-shadow buffer through the QEMU monitor.
 - [ ] **December 14–27 — Windows-98-inspired subsystem, phase II:** integrate real program/filesystem paths where available, round out user-facing utilities, and add cross-subsystem validation. Keep the work incremental rather than building a disconnected mock subsystem.
   - [x] Make RAM directory enumeration failure-safe: clear caller-owned stat metadata before searching so an out-of-range index cannot leave a stale filename/length that a reused Files-app buffer might display. Host regression tests cover both the first missing index and an index beyond the fixed slot count.
+  - [x] Make ATA sector reads failure-safe: clear the destination on validation, command-start, or post-transfer completion failure so callers never parse stale or partially transferred sectors. Host ATA mock regression covers the post-data timeout path.
 
 - [ ] **December 28–31 — Integration and stabilization:** review remaining milestone gaps, run i386 builds/tests/ISO/QEMU smoke tests, resolve regressions, refresh project status, and publish a verified release.
 
