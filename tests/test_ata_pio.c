@@ -195,8 +195,11 @@ static void test_data_request_must_clear_before_success(void) {
     uint8_t sector[ASTEROS_ATA_SECTOR_SIZE];
 
     probe_ok(&fake, &io, &device);
+    memset(sector, 0xA5, sizeof sector);
     fake.hold_drq_after_data = 1u;
     assert(asteros_ata_pio_read(&device, 1u, sector) == ASTEROS_ATA_TIMEOUT);
+    for (uint16_t index = 0; index < sizeof sector; index++)
+        assert(sector[index] == 0u);
 
     probe_ok(&fake, &io, &device);
     fake.hold_drq_after_data = 1u;
