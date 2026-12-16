@@ -147,7 +147,7 @@ static void pointer_capture(asteros_renderer_t *r,int16_t x,int16_t y) {
  uint8_t row,column;
  pointer_origin_x=(int16_t)(x-6);pointer_origin_y=(int16_t)(y-6);
  pointer_surface=r->pixels;pointer_pitch=r->pitch;
- for(row=0u;row<17u;row++)for(column=0u;column<17u;column++) {
+ for(row=0u;row<23u;row++)for(column=0u;column<17u;column++) {
   int32_t px=(int32_t)pointer_origin_x+column;
   int32_t py=(int32_t)pointer_origin_y+row;
   uint16_t i=(uint16_t)row*17u+column;
