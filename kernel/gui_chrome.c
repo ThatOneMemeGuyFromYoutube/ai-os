@@ -123,3 +123,44 @@ int8_t asteros_gui_chrome_hit_test(int16_t x,int16_t y,int8_t active,uint8_t sho
  }
  return ASTEROS_GUI_CHROME_HIT_NONE;
 }
+
+void asteros_gui_pointer_draw(asteros_renderer_t *r,int16_t x,int16_t y,
+                              uint8_t shape,uint8_t color) {
+ static const uint8_t inks[5][3]={{255u,255u,255u},{255u,220u,40u},
+  {40u,235u,255u},{255u,72u,72u},{255u,96u,230u}};
+ uint32_t ink,outline;
+ if(!r||!r->pixels||shape>3u||color>4u)return;
+ ink=rgb(r,inks[color][0],inks[color][1],inks[color][2]);
+ outline=rgb(r,18u,27u,39u);
+ /* A dark one-pixel outline keeps the pointer visible on both bright and
+    dark desktop surfaces. All primitives are clipped by the shared renderer. */
+ if(shape==3u) {
+  (void)asteros_renderer_draw_line(r,x,y,x,y+13,outline);
+  (void)asteros_renderer_draw_line(r,x,y,x+9,y+9,outline);
+  (void)asteros_renderer_draw_line(r,x+9,y+9,x+5,y+10,outline);
+  (void)asteros_renderer_draw_line(r,x+5,y+10,x+8,y+15,outline);
+  (void)asteros_renderer_draw_line(r,x+8,y+15,x+5,y+16,outline);
+  (void)asteros_renderer_draw_line(r,x+5,y+16,x+2,y+11,outline);
+  (void)asteros_renderer_draw_line(r,x+2,y+11,x,y+13,outline);
+  (void)asteros_renderer_draw_line(r,x,y,x,y+13,ink);
+  (void)asteros_renderer_draw_line(r,x+1,y+2,x+7,y+9,ink);
+  (void)asteros_renderer_draw_line(r,x+7,y+9,x+4,y+9,ink);
+  (void)asteros_renderer_draw_line(r,x+4,y+9,x+6,y+14,ink);
+  return;
+ }
+ if(shape==1u||shape==0u) {
+  asteros_renderer_fill_rect(r,x-1,y-5,3u,11u,outline);
+  asteros_renderer_fill_rect(r,x-5,y-1,11u,3u,outline);
+  asteros_renderer_fill_rect(r,x,y-4,1u,9u,ink);
+  asteros_renderer_fill_rect(r,x-4,y,9u,1u,ink);
+ }
+ if(shape==2u||shape==0u) {
+  (void)asteros_renderer_draw_line(r,x-5,y-5,x+5,y+5,outline);
+  (void)asteros_renderer_draw_line(r,x-5,y+5,x+5,y-5,outline);
+  (void)asteros_renderer_draw_line(r,x-4,y-4,x+4,y+4,ink);
+  (void)asteros_renderer_draw_line(r,x-4,y+4,x+4,y-4,ink);
+ }
+ if(shape==0u) {
+  asteros_renderer_fill_rect(r,x-1,y-1,3u,3u,ink);
+ }
+}
