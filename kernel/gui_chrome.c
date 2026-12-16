@@ -124,8 +124,8 @@ int8_t asteros_gui_chrome_hit_test(int16_t x,int16_t y,int8_t active,uint8_t sho
  return ASTEROS_GUI_CHROME_HIT_NONE;
 }
 
-static uint32_t pointer_saved[17u*17u];
-static uint8_t pointer_saved_valid[17u*17u];
+static uint32_t pointer_saved[17u*23u];
+static uint8_t pointer_saved_valid[17u*23u];
 static volatile uint8_t *pointer_surface;
 static uint32_t pointer_pitch;
 static int16_t pointer_origin_x,pointer_origin_y;
@@ -134,7 +134,7 @@ void asteros_gui_pointer_erase(asteros_renderer_t *r) {
  uint8_t row,column;
  if(!pointer_active)return;
  if(r&&r->pixels==pointer_surface&&r->pitch==pointer_pitch) {
-  for(row=0u;row<17u;row++)for(column=0u;column<17u;column++) {
+  for(row=0u;row<23u;row++)for(column=0u;column<17u;column++) {
    uint16_t i=(uint16_t)row*17u+column;
    if(pointer_saved_valid[i])
     asteros_renderer_put_pixel(r,pointer_origin_x+column,
