@@ -124,12 +124,54 @@ int8_t asteros_gui_chrome_hit_test(int16_t x,int16_t y,int8_t active,uint8_t sho
  return ASTEROS_GUI_CHROME_HIT_NONE;
 }
 
+static uint32_t pointer_saved[17u*17u];
+static uint8_t pointer_saved_valid[17u*17u];
+static volatile uint8_t *pointer_surface;
+static uint32_t pointer_pitch;
+static int16_t pointer_origin_x,pointer_origin_y;
+static uint8_t pointer_active;
+void asteros_gui_pointer_erase(asteros_renderer_t *r) {
+ uint8_t row,column;
+ if(!pointer_active)return;
+ if(r&&r->pixels==pointer_surface&&r->pitch==pointer_pitch) {
+  for(row=0u;row<17u;row++)for(column=0u;column<17u;column++) {
+   uint16_t i=(uint16_t)row*17u+column;
+   if(pointer_saved_valid[i])
+    asteros_renderer_put_pixel(r,pointer_origin_x+column,
+        pointer_origin_y+row,pointer_saved[i]);
+  }
+ }
+ pointer_active=0u;
+}
+static void pointer_capture(asteros_renderer_t *r,int16_t x,int16_t y) {
+ uint8_t row,column;
+ pointer_origin_x=(int16_t)(x-6);pointer_origin_y=(int16_t)(y-6);
+ pointer_surface=r->pixels;pointer_pitch=r->pitch;
+ for(row=0u;row<17u;row++)for(column=0u;column<17u;column++) {
+  int32_t px=(int32_t)pointer_origin_x+column;
+  int32_t py=(int32_t)pointer_origin_y+row;
+  uint16_t i=(uint16_t)row*17u+column;
+  pointer_saved_valid[i]=(uint8_t)(px>=0&&py>=0&&
+      (uint32_t)px<r->width&&(uint32_t)py<r->height);
+  if(pointer_saved_valid[i]) {
+   uint32_t offset=(uint32_t)py*r->pitch+(uint32_t)px*4u;
+   pointer_saved[i]=(uint32_t)r->pixels[offset]|
+       ((uint32_t)r->pixels[offset+1u]<<8)|
+       ((uint32_t)r->pixels[offset+2u]<<16)|
+       ((uint32_t)r->pixels[offset+3u]<<24);
+  }
+ }
+ pointer_active=1u;
+}
 void asteros_gui_pointer_draw(asteros_renderer_t *r,int16_t x,int16_t y,
                               uint8_t shape,uint8_t color) {
  static const uint8_t inks[5][3]={{255u,255u,255u},{255u,220u,40u},
   {40u,235u,255u},{255u,72u,72u},{255u,96u,230u}};
  uint32_t ink,outline;
- if(!r||!r->pixels||shape>3u||color>4u)return;
+ if(!r||!r->pixels)return;
+ asteros_gui_pointer_erase(r);
+ if(shape>3u||color>4u)return;
+ pointer_capture(r,x,y);
  ink=rgb(r,inks[color][0],inks[color][1],inks[color][2]);
  outline=rgb(r,18u,27u,39u);
  /* A dark one-pixel outline keeps the pointer visible on both bright and
