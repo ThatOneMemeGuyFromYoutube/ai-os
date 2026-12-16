@@ -113,6 +113,7 @@ static void gui_present(void){
     }
 #endif
     if(gui_video_active) {
+        asteros_gui_pointer_erase(&gui_video.renderer);
         (void)asteros_gui_video_present(&gui_video,VGA);
         asteros_gui_chrome_draw(&gui_video.renderer,gui_video.origin_x,
             gui_video.origin_y,active_app,
