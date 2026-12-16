@@ -119,6 +119,9 @@ static void gui_present(void){
             active_app>=0&&active_app<ASTEROS_APP_COUNT
                 ? items[(uint8_t)active_app] : "AsterOS Desktop",
             (uint8_t)(active_app<0&&!start_menu_open&&!run_dialog_open&&!context_menu_open));
+        if(cursor_visible)
+            asteros_gui_pointer_draw(&gui_video.renderer,
+                (int16_t)(mouse_x*2),(int16_t)(mouse_y*4),cursor_shape,cursor_color);
     }
 }
 static uint16_t cursor_index(void){
@@ -132,7 +135,7 @@ static void cursor_clear(void){
 }
 static void cursor_draw(void){
     uint16_t index;
-    if(!cursor_visible||mouse_x<0||mouse_y<0||mouse_x>=WIDTH*4||mouse_y>=HEIGHT*4)return;
+    if(gui_video_active||!cursor_visible||mouse_x<0||mouse_y<0||mouse_x>=WIDTH*4||mouse_y>=HEIGHT*4)return;
     index=cursor_index();
     cursor_saved=VGA[index];
     VGA[index]=((uint16_t)cursor_attributes[cursor_color]<<8)|(uint8_t)cursor_glyphs[cursor_shape];
