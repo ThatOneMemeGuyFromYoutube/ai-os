@@ -25,6 +25,25 @@ static void test_draw(void){
  assert(pixel(639u,399u)!=0xA5A5A5A5u);
  for(i=WIDTH*4u;i<PITCH;i++)assert(pixels[(HEIGHT-1u)*PITCH+i]==0xA5u);
 }
+static void test_pixel_pointer_shapes_and_clipping(void){
+ asteros_framebuffer_info_t info=make_info();asteros_renderer_t renderer;uint32_t i;
+ assert(asteros_renderer_init(&renderer,&info,pixels)==ASTEROS_RENDERER_OK);
+ for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
+ asteros_gui_pointer_draw(&renderer,100,100,3u,0u);
+ assert(pixel(100u,100u)!=0xA5A5A5A5u);
+ assert(pixel(100u,115u)!=0xA5A5A5A5u);
+ for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
+ asteros_gui_pointer_draw(&renderer,100,100,1u,1u);
+ assert(pixel(100u,96u)!=0xA5A5A5A5u);
+ assert(pixel(96u,100u)!=0xA5A5A5A5u);
+ for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
+ asteros_gui_pointer_draw(&renderer,0,0,0u,2u);
+ assert(pixel(0u,0u)!=0xA5A5A5A5u);
+ for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
+ asteros_gui_pointer_draw(&renderer,100,100,4u,0u);
+ assert(pixel(100u,100u)==0xA5A5A5A5u);
+ for(i=WIDTH*4u;i<PITCH;i++)assert(pixels[(HEIGHT-1u)*PITCH+i]==0xA5u);
+}
 static void test_hits(void){
  assert(asteros_gui_chrome_hit_test(10,380,-1,0u)==ASTEROS_GUI_CHROME_HIT_START);
  assert(asteros_gui_chrome_hit_test(110,380,-1,0u)==0);
@@ -63,4 +82,4 @@ static void test_desktop_icon_pixel_hit_testing(void){
  assert(asteros_gui_chrome_hit_test(216,140,-1,0u)==ASTEROS_GUI_CHROME_HIT_NONE);
 }
 
-int main(void){test_draw();test_hits();test_desktop_icons_draw_only_when_desktop_is_visible();test_desktop_icon_pixel_hit_testing();puts("pixel-native GUI chrome tests passed");return 0;}
+int main(void){test_draw();test_pixel_pointer_shapes_and_clipping();test_hits();test_desktop_icons_draw_only_when_desktop_is_visible();test_desktop_icon_pixel_hit_testing();puts("pixel-native GUI chrome tests passed");return 0;}
