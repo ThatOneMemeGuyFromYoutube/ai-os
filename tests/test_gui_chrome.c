@@ -32,6 +32,8 @@ static void test_pixel_pointer_shapes_and_clipping(void){
  asteros_gui_pointer_draw(&renderer,100,100,3u,0u);
  assert(pixel(100u,100u)!=0xA5A5A5A5u);
  assert(pixel(108u,115u)!=0xA5A5A5A5u);
+ asteros_gui_pointer_erase(&renderer);
+ assert(pixel(100u,100u)==0xA5A5A5A5u);
  for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
  asteros_gui_pointer_draw(&renderer,100,100,1u,1u);
  assert(pixel(100u,96u)!=0xA5A5A5A5u);
