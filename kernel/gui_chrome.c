@@ -168,9 +168,10 @@ void asteros_gui_pointer_draw(asteros_renderer_t *r,int16_t x,int16_t y,
  static const uint8_t inks[5][3]={{255u,255u,255u},{255u,220u,40u},
   {40u,235u,255u},{255u,72u,72u},{255u,96u,230u}};
  uint32_t ink,outline;
- if(!r||!r->pixels)return;
+ if(!r||!r->pixels||shape>3u||color>4u)return;
+ /* Reject malformed requests before erasing the current pointer. A bad
+    settings value must not make a valid, visible pointer disappear. */
  asteros_gui_pointer_erase(r);
- if(shape>3u||color>4u)return;
  pointer_capture(r,x,y);
  ink=rgb(r,inks[color][0],inks[color][1],inks[color][2]);
  outline=rgb(r,18u,27u,39u);
