@@ -43,7 +43,12 @@ static void test_pixel_pointer_shapes_and_clipping(void){
  asteros_gui_pointer_draw(&renderer,0,0,0u,2u);
  assert(pixel(0u,0u)!=0xA5A5A5A5u);
  for(i=0;i<BYTES;i++)pixels[i]=0xA5u;
+ asteros_gui_pointer_draw(&renderer,100,100,3u,0u);
+ assert(pixel(100u,100u)!=0xA5A5A5A5u);
  asteros_gui_pointer_draw(&renderer,100,100,4u,0u);
+ /* Invalid shape must leave the already visible pointer intact. */
+ assert(pixel(100u,100u)!=0xA5A5A5A5u);
+ asteros_gui_pointer_erase(&renderer);
  assert(pixel(100u,100u)==0xA5A5A5A5u);
  for(i=WIDTH*4u;i<PITCH;i++)assert(pixels[(HEIGHT-1u)*PITCH+i]==0xA5u);
 }
