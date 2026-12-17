@@ -282,3 +282,11 @@ test("Pages build creates and publishes the AsterOS browser hard-disk image", ()
   assert.ok(pagesWorkflow.includes("scripts/create-volume-image.py --output site/asteros-drive.img --size-mib 16"));
   assert.ok(pagesWorkflow.includes("test -s site/asteros-drive.img"));
 });
+
+test("HTML reports a missing v86 runtime asset instead of leaving Preparing emulator stuck", () => {
+  const html = fs.readFileSync(path.join(root, "docs", "index.html"), "utf8");
+  assert.match(html, /src="v86\/libv86\.js"/);
+  assert.match(html, /Unable to load v86 browser runtime/);
+  assert.match(html, /reload this page/);
+  assert.match(html, /id='reset'[^;]*disabled = false/);
+});
