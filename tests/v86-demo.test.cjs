@@ -112,6 +112,8 @@ test("uses the current v86 screen API and configures the selected NIC", () => {
   assert.equal(options.cdrom.url, "ai-os.iso");
   assert.equal(options.hda.url, "asteros-drive.img");
   assert.equal(options.hda.async, true);
+  assert.equal(options.boot_order, 0x213,
+    "boot the AsterOS CD first, then try the intentionally empty hard disk");
   assert.equal(elements.pause.disabled, true, "controls stay disabled until v86 is ready");
   instances[0].emit("emulator-ready");
   instances[0].emit("emulator-started");
