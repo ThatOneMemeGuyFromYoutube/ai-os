@@ -290,5 +290,5 @@ test("HTML reports a missing v86 runtime asset instead of leaving Preparing emul
   assert.match(html, /src="v86\/libv86\.js"/);
   assert.match(html, /Unable to load v86 browser runtime/);
   assert.match(html, /reload this page/);
-  assert.match(html, /document\\.getElementById\\('reset'\\)\\.disabled = false/);
+  assert.match(html, /document\.getElementById\('reset'\)\.disabled = false/);
 });
