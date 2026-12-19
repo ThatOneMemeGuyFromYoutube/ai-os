@@ -384,7 +384,7 @@ check-start-menu-iso: iso scripts/qemu-start-menu-smoke.py
 # Boot with the same PCI RTL8029-compatible NE2000 device used by the v86 selector.
 check-ne2k-iso: iso
 	@command -v $(QEMU) >/dev/null || (echo "error: missing QEMU binary $(QEMU)" >&2; exit 1)
-	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -cdrom build/ai-os.iso -display none -serial stdio -no-reboot -no-shutdown -netdev user,id=net0 -device ne2k_pci,netdev=net0
+	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -cdrom build/ai-os.iso -boot order=d -display none -serial stdio -no-reboot -no-shutdown -netdev user,id=net0 -device ne2k_pci,netdev=net0
 
 # Exchange ARP and IPv4 ICMP echo frames with a deterministic QEMU socket peer.
 # This exercises the guest receive path and hardware-backed transmit path.
@@ -394,12 +394,12 @@ check-ne2k-peer-iso: iso
 
 # Launch the ISO interactively with the optional AsterBIOS system ROM.
 run-asterbios-iso: iso build/firmware/asterbios.bin
-	$(QEMU) -bios build/firmware/asterbios.bin -cdrom build/ai-os.iso -no-reboot -no-shutdown
+	$(QEMU) -bios build/firmware/asterbios.bin -cdrom build/ai-os.iso -boot order=d -no-reboot -no-shutdown
 
 # Boot the same ISO with the optional AsterBIOS system ROM; SeaBIOS remains default.
 check-asterbios-iso: iso build/firmware/asterbios.bin
 	@command -v $(QEMU) >/dev/null || (echo "error: missing QEMU binary $(QEMU)" >&2; exit 1)
-	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -bios build/firmware/asterbios.bin -cdrom build/ai-os.iso -display none -serial stdio -no-reboot -no-shutdown
+	@QEMU="$(QEMU)" QEMU_TIMEOUT="$(QEMU_TIMEOUT)" bash scripts/qemu-smoke.sh -bios build/firmware/asterbios.bin -cdrom build/ai-os.iso -boot order=d -display none -serial stdio -no-reboot -no-shutdown
 
 # Boot with a disposable primary-master IDE disk so the ATA probe path is exercised.
 check-ata-iso: iso
@@ -429,7 +429,7 @@ run: build/kernel.bin
 	$(QEMU) -kernel build/kernel.bin -no-reboot -no-shutdown
 
 run-iso: build/ai-os.iso
-	$(QEMU) -cdrom build/ai-os.iso -display none -serial stdio -no-reboot -no-shutdown
+	$(QEMU) -cdrom build/ai-os.iso -boot order=d -display none -serial stdio -no-reboot -no-shutdown
 
 clean:
 	rm -rf build
