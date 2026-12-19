@@ -131,6 +131,9 @@
       // Keep the boot ISO separate from the writable primary-master IDE disk.
       // The image contains a validated AsterOS volume descriptor, not a filesystem.
       hda: { url: "asteros-drive.img", async: true },
+      // The hard disk is intentionally blank/non-bootable; always try the
+      // bootable AsterOS CD first, then fall back to the hard disk.
+      boot_order: 0x213,
       autostart: true
     };
     if (networkType) options.net_device = { type: networkType };
