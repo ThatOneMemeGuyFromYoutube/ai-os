@@ -15,6 +15,10 @@ static void test_name_normalization(void) {
     assert(asteros_fs_normalize_name("FILE.", normalized) == ASTEROS_FS_INVALID_NAME);
     assert(asteros_fs_normalize_name(".TL", normalized) == ASTEROS_FS_INVALID_NAME);
     assert(asteros_fs_normalize_name("A.B.C", normalized) == ASTEROS_FS_INVALID_NAME);
+    /* Invalid names must not expose a partially normalized prefix to a caller\n       reusing the output buffer after a failed validation. */
+    strcpy(normalized, "PREVIOUS");
+    assert(asteros_fs_normalize_name("PARTIAL/NAME", normalized) == ASTEROS_FS_INVALID_NAME);
+    assert(strcmp(normalized, "PREVIOUS") == 0);
     assert(asteros_fs_normalize_name("../A.TL", normalized) == ASTEROS_FS_INVALID_NAME);
     assert(asteros_fs_normalize_name("", normalized) == ASTEROS_FS_INVALID_NAME);
     assert(asteros_fs_normalize_name(0, normalized) == ASTEROS_FS_INVALID_ARGUMENT);
