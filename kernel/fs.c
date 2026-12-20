@@ -43,6 +43,7 @@ static int8_t find_file(const char *normalized) {
 
 asteros_fs_status_t asteros_fs_normalize_name(
     const char *name, char normalized[ASTEROS_FS_NAME_MAX + 1u]) {
+    char candidate[ASTEROS_FS_NAME_MAX + 1u];
     uint16_t length = 0;
     uint8_t base_length = 0;
     uint8_t extension_length = 0;
@@ -73,11 +74,13 @@ asteros_fs_status_t asteros_fs_normalize_name(
                 return ASTEROS_FS_INVALID_NAME;
             }
         }
-        normalized[index] = value;
+        candidate[index] = value;
     }
     if (has_extension && extension_length == 0u)
         return ASTEROS_FS_INVALID_NAME;
-    normalized[length] = '\0';
+    candidate[length] = '\0';
+    for (index = 0; index <= length; index++)
+        normalized[index] = candidate[index];
     return ASTEROS_FS_OK;
 }
 
