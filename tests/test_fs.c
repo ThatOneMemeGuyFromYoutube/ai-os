@@ -83,8 +83,15 @@ static void test_capacity_and_atomic_rejection(void) {
         assert(asteros_fs_write(name, data, 1) == ASTEROS_FS_OK);
     }
     assert(asteros_fs_count() == ASTEROS_FS_MAX_FILES);
+    /* A rejected replacement must preserve the existing file's bytes and
+       length, not just leave the directory slot allocated. */
+    uint8_t preserved[4] = {0u, 0u, 0u, 0u};
+    uint16_t preserved_length = 0u;
     assert(asteros_fs_write("NINTH.TL", data, 1) == ASTEROS_FS_NO_SPACE);
     assert(asteros_fs_write("A", data, sizeof data) == ASTEROS_FS_TOO_LARGE);
+    assert(asteros_fs_read("A", preserved, sizeof preserved,
+                           &preserved_length) == ASTEROS_FS_OK);
+    assert(preserved_length == 1u && preserved[0] == 0x5Au);
     assert(asteros_fs_write("BAD/NAME", data, 1) == ASTEROS_FS_INVALID_NAME);
     assert(asteros_fs_write("NEW.TL", 0, 1) == ASTEROS_FS_INVALID_ARGUMENT);
     assert(asteros_fs_count() == ASTEROS_FS_MAX_FILES);
