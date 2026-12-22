@@ -99,6 +99,20 @@ static void test_capacity_and_atomic_rejection(void) {
     assert(asteros_fs_delete("D") == ASTEROS_FS_OK);
     assert(asteros_fs_write("NINTH.TL", data, 1) == ASTEROS_FS_OK);
     assert(asteros_fs_count() == ASTEROS_FS_MAX_FILES);
+
+    /* Files-app enumeration must skip the freed slot and expose the reused
+       slot once, with no stale deleted name or duplicate directory entry. */
+    asteros_fs_info_t entry;
+    uint8_t listed_ninth = 0u;
+    uint8_t listed_deleted = 0u;
+    for (uint8_t ordinal = 0u; ordinal < ASTEROS_FS_MAX_FILES; ordinal++) {
+        assert(asteros_fs_stat(ordinal, &entry) == ASTEROS_FS_OK);
+        if (strcmp(entry.name, "NINTH.TL") == 0) listed_ninth++;
+        if (strcmp(entry.name, "D") == 0) listed_deleted++;
+    }
+    assert(listed_ninth == 1u);
+    assert(listed_deleted == 0u);
+    assert(asteros_fs_stat(ASTEROS_FS_MAX_FILES, &entry) == ASTEROS_FS_NOT_FOUND);
 }
 
 static void test_empty_files_stat_and_delete(void) {
