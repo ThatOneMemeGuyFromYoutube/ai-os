@@ -239,6 +239,11 @@ uint8_t asteros_editor_load(asteros_editor_t *editor, const char *source,
         char value = source[index];
         if (value != '\n' && (value < 32 || value > 126)) return 0;
     }
+    /* Scrub the old tail as well as replacing the logical text. A shorter
+       file load must not leave bytes from the previous source in the editor's
+       fixed buffer beyond the new terminator. Validation above is atomic. */
+    for (index = 0; index < ASTEROS_EDITOR_CAPACITY; index++)
+        editor->text[index] = '\0';
     for (index = 0; index < length; index++)
         editor->text[index] = source[index];
     editor->text[length] = '\0';
