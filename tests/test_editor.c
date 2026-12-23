@@ -126,6 +126,9 @@ static void test_load_and_clean_state(void) {
     assert(asteros_editor_cursor_line(&editor) == 0u);
     assert(asteros_editor_cursor_column(&editor) == 0u);
     assert(!asteros_editor_is_dirty(&editor));
+    /* Loading a shorter file clears the old source bytes beyond its NUL. */
+    assert(editor.text[16] == '\0');
+    assert(editor.text[ASTEROS_EDITOR_CAPACITY - 1u] == '\0');
     assert(asteros_editor_insert(&editor, '!'));
     asteros_editor_mark_clean(&editor);
     assert(!asteros_editor_is_dirty(&editor));
