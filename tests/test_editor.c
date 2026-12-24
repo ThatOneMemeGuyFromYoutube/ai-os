@@ -29,14 +29,14 @@ static void test_reinitialization_clears_old_source_tail(void) {
     asteros_editor_init(&editor, "previous source with sensitive tail");
     asteros_editor_init(&editor, "new");
     assert(strcmp(asteros_editor_text(&editor), "new") == 0);
-    assert(editor.text[3] == '\\0');
+    assert(editor.text[3] == '\0');
     for (index = 4u; index < ASTEROS_EDITOR_CAPACITY; index++)
-        assert(editor.text[index] == '\\0');
+        assert(editor.text[index] == '\0');
 
     /* Initialization from the editor's own storage must remain safe. */
     asteros_editor_init(&editor, editor.text);
     assert(strcmp(asteros_editor_text(&editor), "new") == 0);
-    assert(editor.text[editor.length] == '\\0');
+    assert(editor.text[editor.length] == '\0');
     assert(!asteros_editor_is_dirty(&editor));
 }
 
