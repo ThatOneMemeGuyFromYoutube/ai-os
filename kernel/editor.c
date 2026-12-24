@@ -31,17 +31,23 @@ static uint16_t line_length_for(const asteros_editor_t *editor,
 }
 
 void asteros_editor_init(asteros_editor_t *editor, const char *initial_text) {
+    char candidate[ASTEROS_EDITOR_CAPACITY];
     uint16_t length = 0;
+    uint16_t index;
 
     if (!editor) return;
+    /* Build separately so reinitializing from editor->text is safe too. */
+    for (index = 0; index < ASTEROS_EDITOR_CAPACITY; index++)
+        candidate[index] = '\0';
     if (initial_text) {
         while (initial_text[length] &&
                length < (uint16_t)(ASTEROS_EDITOR_CAPACITY - 1u)) {
-            editor->text[length] = initial_text[length];
+            candidate[length] = initial_text[length];
             length++;
         }
     }
-    editor->text[length] = '\0';
+    for (index = 0; index < ASTEROS_EDITOR_CAPACITY; index++)
+        editor->text[index] = candidate[index];
     editor->length = length;
     editor->cursor = 0;
     editor->preferred_column = 0;
