@@ -141,6 +141,10 @@ static void test_load_and_clean_state(void) {
 
     assert(asteros_editor_load(&editor, "mov eax, 42\nexit", 16));
     assert(strcmp(asteros_editor_text(&editor), "mov eax, 42\nexit") == 0);
+    /* Loading from the editor's own buffer must not erase the source first. */
+    assert(asteros_editor_load(&editor, asteros_editor_text(&editor),
+                               editor.length));
+    assert(strcmp(asteros_editor_text(&editor), "mov eax, 42\nexit") == 0);
     assert(asteros_editor_cursor_line(&editor) == 0u);
     assert(asteros_editor_cursor_column(&editor) == 0u);
     assert(!asteros_editor_is_dirty(&editor));
