@@ -236,6 +236,7 @@ uint8_t asteros_editor_is_dirty(const asteros_editor_t *editor) {
 
 uint8_t asteros_editor_load(asteros_editor_t *editor, const char *source,
                             uint16_t length) {
+    char candidate[ASTEROS_EDITOR_CAPACITY];
     uint16_t index;
 
     if (!editor || (length && !source) ||
@@ -245,14 +246,14 @@ uint8_t asteros_editor_load(asteros_editor_t *editor, const char *source,
         char value = source[index];
         if (value != '\n' && (value < 32 || value > 126)) return 0;
     }
-    /* Scrub the old tail as well as replacing the logical text. A shorter
-       file load must not leave bytes from the previous source in the editor's
-       fixed buffer beyond the new terminator. Validation above is atomic. */
+    /* Stage source before scrubbing editor storage: source may alias
+       editor->text, as it does when callers reload the current buffer. */
     for (index = 0; index < ASTEROS_EDITOR_CAPACITY; index++)
-        editor->text[index] = '\0';
+        candidate[index] = '\0';
     for (index = 0; index < length; index++)
-        editor->text[index] = source[index];
-    editor->text[length] = '\0';
+        candidate[index] = source[index];
+    for (index = 0; index < ASTEROS_EDITOR_CAPACITY; index++)
+        editor->text[index] = candidate[index];
     editor->length = length;
     editor->cursor = 0;
     editor->preferred_column = 0;
